@@ -34,7 +34,7 @@ Las plantas retiran las golillas defectuosas de una cinta transportadora con una
 ## Por qué ninguno cumple
 - **La clásica es la única que cabe en el tiempo (13 ms), pero no ve la superficie.** Mide forma, y la mayoría de los defectos de MANTA son rayas, manchas y grietas.
 - **La IA ve la superficie, pero no llega al 98 %.** Ordena muy bien las piezas: el AUC llega a 0,995, donde 1 es un orden perfecto. Pero con el umbral calibrado, la mejor (Dinomaly) detecta 70/74 y 54/72. Además, ninguna cabe en 100 ms en la CPU.
-- **Ni juntándolas alcanza.** Si se retira una pieza cuando cualquiera de los 7 métodos que corrieron la marca, y cada uno usa el mejor umbral posible, se llega a 71/74 y 62/72. Hay malas que todos pierden: 3 abolladuras, 7 rayas, 2 manchas y 1 grieta. Por eso **la decisión falla por detección, aunque el computador fuera más rápido.**
+- **Ni juntándolas alcanza.** Si se retira una pieza cuando cualquiera de los 7 métodos que corrieron la marca, y cada uno usa el mejor umbral posible, se llega a 71/74 y 62/72. Hay malas que todos pierden: 3 abolladuras, 7 rayas, 2 manchas y 1 grieta, casi del tono de la golilla ([galería](docs/adr/0017-n0-v2-estado-del-arte.md#resultado-de-e13-corrida-única-28-nov-2026)). Por eso **la decisión falla por detección, aunque el computador fuera más rápido.**
 - **Límites del servidor, que no son del método:** Dinomaly se entrenó con lotes de 8 en vez de 32 y se cortó a las 2 h (≈ 3.940 de 5.000 pasos), así que su resultado es una cota inferior. AnomalyDINO se quedó sin memoria de la GPU al medir su tiempo.
 
 ## Qué haría para un cliente
@@ -58,7 +58,7 @@ Lo que ya está medido:
 
 Lo que falta, para la v6: la recalibración por lote o turno, la detección de deriva, la cámara, la luz y la óptica (con su costo), y la conexión al soplador o al PLC.
 
-> **Hasta dónde llega este resultado.** Las dos golillas que deciden son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas. Y **MANTA se usa con licencia CC BY-NC-SA 4.0:** sirve para este repo abierto, pero no para un cliente comercial. Para una planta haría falta un set sellado nuevo, de la golilla real, con 149 malas o más por tipo.
+> **Hasta dónde llega este resultado.** Las dos golillas que deciden son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas. Y **MANTA se usa con licencia CC BY-NC-SA 4.0:** sirve para este repo abierto, pero no para un cliente comercial. Para una planta haría falta un set sellado nuevo, de la golilla real, con 149 malas o más por tipo. Ningún set público lo tiene hoy, ni la MANTA completa, que trae las mismas malas ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)). Entre el entrenamiento y la prueba de MANTA no hay copias exactas (hash perceptual, `scripts/fuga.py`).
 
 ## Pruébalo
 1. Instala [Python](https://www.python.org/downloads/) 3.11 o más nuevo.
