@@ -61,6 +61,32 @@ FUENTES = {
         archivos=1746,
         arbol_sha256="998c68885336efc8c348b5ed0563739a0c41cb9fa86375f268b224789e02b205",  # fijada el 28 nov 2026
     ),
+    # MANTA completa, solo las dos golillas (ADR 0021): las mismas malas de la Tiny y ~1.500 buenas
+    # nuevas por tipo, para medir el falso rechazo de la v6. Bajadas el 28 nov 2026 con el OK de Camilo.
+    # Tamaños y MD5 publicados por figshare (API, leída el 28 nov 2026). Hasta sellarlas, ningún
+    # programa decodifica sus imágenes.
+    "manta_completa_red_washer": dict(
+        url="https://ndownloader.figshare.com/files/50904861",
+        bytes=3_186_319_420,
+        md5="0fe05433ab53df8692ff9d8a03a2f0de",
+        sha256="67bddf76e9921baf6dc1ffe12f2ab3291bf7636afe44e36dc5b01bd2d3250895",  # fijada el 28 nov 2026
+        licencia="CC BY-NC-SA 4.0 (página del proyecto; figshare marca CC BY 4.0: se respeta la más restrictiva)",
+        fuente="https://figshare.com/articles/dataset/manta-mechanics-button_gear_nut_nut_cap_red_washer/27937518",
+        formato="tar.gz",
+        archivos=2372,  # 2.076 + 148 + 74 piezas y 74 máscaras, como la tabla I del suplementario
+        arbol_sha256="407bf51e72e6feeb12db7fbf8453cf9d436729136ff2deeb485a4f3d77650334",  # fijada el 28 nov 2026
+    ),
+    "manta_completa_yellow_green_washer": dict(
+        url="https://ndownloader.figshare.com/files/50907963",
+        bytes=1_400_208_198,
+        md5="cfb6e8c9c2d00e838d35d3e1abd69942",
+        sha256="f737794c8d7df369631762410e06582fa77b5b4029ea3fdc2d9469af52cbc0b8",  # fijada el 28 nov 2026
+        licencia="CC BY-NC-SA 4.0 (página del proyecto; figshare marca CC BY 4.0: se respeta la más restrictiva)",
+        fuente="https://figshare.com/articles/dataset/manta-mechanics-terminal_screw_wrie_cap_square_button_cap_yellow_green_washer/27937521",
+        formato="tar.gz",
+        archivos=2360,  # 2.072 + 144 + 72 piezas y 72 máscaras
+        arbol_sha256="54b60b6a63940f6fcdc5e58eb95e689f1ff79163757e66d0ea182fa24f9b148b",  # fijada el 28 nov 2026
+    ),
     "roboflow_massmep_washers": dict(
         manual=True,  # pide cuenta: se exporta a mano en formato COCO (Camilo, 27 nov 2026)
         url="https://universe.roboflow.com/massmep/washer-defects-3usoj",
