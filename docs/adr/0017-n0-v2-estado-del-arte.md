@@ -222,6 +222,15 @@ Criterio: en la roja, 73 malas o más y 7 falsas o menos; en la amarillo-verde, 
 - **La IA ordena mucho mejor** (AUC de 0,88 a 0,995). Pero con el umbral conformal, ninguna llega al 98 % de detección: la mejor, Dinomaly, detecta 70/74 y 54/72. Y ninguna cabe en 100 ms en la CPU.
 - **Falla por detección aunque el hardware fuera más rápido.** Con la cota del oráculo del [ADR 0019](0019-v6-metodo-de-seleccion.md) (`scripts/combinaciones.py`, solo informa), ni una regla «retira si alguno de los 7 métodos que corrieron retira», con el mejor umbral posible de 5 % de falsas para cada uno, llega al criterio: alcanzaría 71/74 en la roja y 62/72 en la amarillo-verde, y hacen falta 73 y 71. Hay malas que todos pierden: 3 abolladuras en la roja; en la amarillo-verde, 7 rayas, 2 manchas y 1 grieta. En la GTX 1060, el PatchCore propio (32 ms) y PaDiM (18 ms) sí cumplirían la latencia, pero no la detección.
 
+**Validación: ¿hay fuga de datos entre entrenamiento y prueba? (P2, 28 nov 2026, solo informa).** Con un hash perceptual propio (`scripts/fuga.py`: DCT de 32 × 32 px, 63 bits por vista, distancia media de Hamming de las 5 vistas) se buscó, para cada pieza de prueba, la más parecida entre las que ajustan. La referencia de «dos piezas distintas» es la misma distancia desde las que calibran; el umbral es su percentil 1, y sin fuga cerca del 1 % de la prueba queda bajo él por azar.
+
+| Golilla | Duplicados exactos (SHA-256) | Prueba bajo el umbral | Esperado sin fuga | p (binomial, una cola) |
+|---|---|---|---|---|
+| Roja | 0 | 2 de 222 (umbral 1,6 bits) | ≈ 2 | 0,65 |
+| Amarillo-verde | 0 | 8 de 216 (umbral 6,4 bits): 7 buenas y 1 mala (grieta) | ≈ 2 | 0,002 |
+
+No hay copias exactas. En la amarillo-verde sobran unas 6 piezas muy parecidas a una de entrenamiento, pero quedan a 4,8–6,0 bits por vista, lo mismo que las dos piezas distintas más parecidas del entrenamiento (4,8): con este hash no se distingue una foto repetida de una golilla casi igual (**no verificado** mirando las imágenes). **No cambia la decisión:** una fuga solo hace más fácil la prueba (una pieza ya vista se juzga mejor), y e13 falla por detección; sacar la única mala sospechosa solo baja la detección de la amarillo-verde. Archivos: `resultados/fuga_manta.csv` y `.json`.
+
 **Sobre los 100 ms.** Son una referencia de fabricante, no una norma: 600 piezas por minuto en una clasificadora óptica de golillas (tabla «De dónde salen los números»). Se midieron en la CPU del servidor, un Intel i3-9100 con 4 hilos. Como la decisión falla por detección, un computador más rápido no la cambiaría.
 
 **Límites del servidor, no de los métodos:**

@@ -1,0 +1,24 @@
+{
+  "manta_red_washer": {
+    "umbral_bits": 1.6,
+    "ref_mediana": 4.0,
+    "ref_min": 1.2,
+    "prueba_mediana": 4.8,
+    "prueba_min": 1.6,
+    "prueba_bajo_umbral": 2,
+    "n_prueba": 222,
+    "p_binomial": 0.6517564844102359,
+    "duplicados_exactos": 0
+  },
+  "manta_yellow_green_washer": {
+    "umbral_bits": 6.364000000000001,
+    "ref_mediana": 8.8,
+    "ref_min": 4.8,
+    "prueba_mediana": 9.6,
+    "prueba_min": 4.8,
+    "prueba_bajo_umbral": 8,
+    "n_prueba": 216,
+    "p_binomial": 0.001648144181043966,
+    "duplicados_exactos": 0
+  }
+}
