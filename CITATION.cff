@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: "Soto Villegas"
     given-names: "Camilo"
-repository-code: "https://github.com/CarryMankeke/inspeccion-golillas"
+repository-code: "https://github.com/camilo-soto-villegas/inspeccion-golillas"
 license: MIT
 keywords:
   - visión artificial

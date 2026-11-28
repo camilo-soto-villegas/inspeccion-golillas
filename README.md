@@ -64,7 +64,7 @@ Lo que falta, para la v6: la recalibración por lote o turno, la detección de d
 1. Instala [Python](https://www.python.org/downloads/) 3.11 o más nuevo.
 2. Descarga el proyecto:
    ```bash
-   git clone https://github.com/CarryMankeke/inspeccion-golillas.git
+   git clone https://github.com/camilo-soto-villegas/inspeccion-golillas.git
    cd inspeccion-golillas
    ```
 3. Crea un entorno e instala:
