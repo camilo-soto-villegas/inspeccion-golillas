@@ -222,6 +222,11 @@ Criterio: en la roja, 73 malas o más y 7 falsas o menos; en la amarillo-verde, 
 - **La IA ordena mucho mejor** (AUC de 0,88 a 0,995). Pero con el umbral conformal, ninguna llega al 98 % de detección: la mejor, Dinomaly, detecta 70/74 y 54/72. Y ninguna cabe en 100 ms en la CPU.
 - **Falla por detección aunque el hardware fuera más rápido.** Con la cota del oráculo del [ADR 0019](0019-v6-metodo-de-seleccion.md) (`scripts/combinaciones.py`, solo informa), ni una regla «retira si alguno de los 7 métodos que corrieron retira», con el mejor umbral posible de 5 % de falsas para cada uno, llega al criterio: alcanzaría 71/74 en la roja y 62/72 en la amarillo-verde, y hacen falta 73 y 71. Hay malas que todos pierden: 3 abolladuras en la roja; en la amarillo-verde, 7 rayas, 2 manchas y 1 grieta. En la GTX 1060, el PatchCore propio (32 ms) y PaDiM (18 ms) sí cumplirían la latencia, pero no la detección.
 
+**Galería de las malas que todos pierden (P3, 28 nov 2026, solo informa).** `scripts/galeria.py` recorta cada una alrededor de la máscara del defecto de los autores, en la vista donde el defecto es más grande. En la roja son 3 abolladuras anchas y de poco relieve; en la amarillo-verde, 7 rayas finas, 2 manchas y 1 grieta, casi del mismo tono de la golilla (lectura a ojo de las figuras, **no verificado** con una medida de contraste). Las figuras muestran imágenes de MANTA y quedan bajo CC BY-NC-SA 4.0.
+
+![Malas que todos pierden, roja](../figuras/e13_perdidas_roja.png)
+![Malas que todos pierden, amarillo-verde](../figuras/e13_perdidas_amarillo_verde.png)
+
 **Validación: ¿hay fuga de datos entre entrenamiento y prueba? (P2, 28 nov 2026, solo informa).** Con un hash perceptual propio (`scripts/fuga.py`: DCT de 32 × 32 px, 63 bits por vista, distancia media de Hamming de las 5 vistas) se buscó, para cada pieza de prueba, la más parecida entre las que ajustan. La referencia de «dos piezas distintas» es la misma distancia desde las que calibran; el umbral es su percentil 1, y sin fuga cerca del 1 % de la prueba queda bajo él por azar.
 
 | Golilla | Duplicados exactos (SHA-256) | Prueba bajo el umbral | Esperado sin fuga | p (binomial, una cola) |
