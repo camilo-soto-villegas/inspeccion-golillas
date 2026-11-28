@@ -31,6 +31,7 @@ Esta carpeta se lee en GitHub o se abre como bóveda de [Obsidian](https://obsid
 | [0018](adr/0018-p0-alimentacion-encimadas.md) | P0 · alimentación y golillas encimadas, con una cámara lateral (propuesta) | catastro de alimentadores de la industria |
 | [0019](adr/0019-v6-metodo-de-seleccion.md) | v6 · el embudo: elegir métodos y combinaciones sin probarlas todas (propuesta) | dominancia con McNemar y cota del oráculo (`scripts/combinaciones.py`, solo informa en MANTA) |
 | [0020](adr/0020-regla-justificacion-de-valores.md) | Regla: cada valor lleva su justificación (aceptada) | [auditoría de 52 valores](valores.md) |
+| [0021](adr/0021-v6-datos-sin-fotos-propias.md) | v6 · datos que deciden, sin fotos propias (propuesta) | ningún set público trae 149 malas por tipo; la MANTA completa trae las mismas malas y ~1.500 buenas nuevas por tipo |
 
 ## Cómo está escrito cada ADR
 Contexto → opciones → criterio (escrito en el script antes de ver el ranking) → tabla de resultados → decisión → revisiones, si el criterio o el código se corrigió. Cada gráfico sale de un script en `experimentos/`, y cada decisión queda también en `resultados/decisiones.json`.

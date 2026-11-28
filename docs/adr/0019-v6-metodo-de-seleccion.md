@@ -96,7 +96,7 @@ Para un método solo, de tiempo casi constante, las dos partes equivalen a la me
 
 ## Lo que falta para que la v6 decida
 - **Datos de desarrollo con malas del mismo tipo de golilla.** MANTA no trae malas fuera de su prueba. Sin ellas, la etapa 4 solo se puede correr en los sets que informan (Kaggle, Edge Impulse y Roboflow), que son otros montajes.
-- **Una prueba sellada nueva.** La de MANTA ya se usó en e13. Opciones por verificar: la MANTA completa (otra resolución, pero quizás las mismas piezas, y entonces no sirve), un set público nuevo o fotos propias.
+- **Una prueba sellada nueva.** La de MANTA ya se usó en e13. Opciones por verificar: la MANTA completa (otra resolución, pero quizás las mismas piezas, y entonces no sirve), un set público nuevo o fotos propias. *Verificado el 28 nov 2026 en el [ADR 0021](0021-v6-datos-sin-fotos-propias.md): no hay un set público con 149 malas por tipo, la completa trae las mismas malas y Camilo descartó las fotos propias.*
 - **Justificar cada valor de este ADR** según el [ADR 0020](0020-regla-justificacion-de-valores.md). Ya tienen su fuente el 5 % de falsas y el 98 % de detección (AIAG), los 100 ms (fabricante) y el p < 0,05 de McNemar (Dietterich, 1998, y la confianza del 95 % del ADR 0017). Falta justificar el límite de 1 a 3 finalistas.
 
 ## Lo que no se hace
