@@ -236,6 +236,26 @@ Criterio: en la roja, 73 malas o más y 7 falsas o menos; en la amarillo-verde, 
 
 No hay copias exactas. En la amarillo-verde sobran unas 6 piezas muy parecidas a una de entrenamiento, pero quedan a 4,8–6,0 bits por vista, lo mismo que las dos piezas distintas más parecidas del entrenamiento (4,8): con este hash no se distingue una foto repetida de una golilla casi igual (**no verificado** mirando las imágenes). **No cambia la decisión:** una fuga solo hace más fácil la prueba (una pieza ya vista se juzga mejor), y e13 falla por detección; sacar la única mala sospechosa solo baja la detección de la amarillo-verde. Archivos: `resultados/fuga_manta.csv` y `.json`.
 
+**Lo que solo informa: Roboflow, Kaggle y Edge Impulse (`--informa`, 28 nov 2026, de 09:13 a 19:13, no decide).** El mismo protocolo, umbral conformal con α = 3 % incluido, en los sets que no pasan la regla de tamaño y en los dos de desarrollo. No se midió la latencia. Malas detectadas y buenas retiradas en la prueba:
+
+| Set (malas · buenas de prueba) | Clásica v3_6 | PatchCore propio | PatchCore | PaDiM | AnomalyDINO | Dinomaly | WinCLIP |
+|---|---|---|---|---|---|---|---|
+| saksit «metal washer» (17 · 41) | 4 · 3 | **17 · 1** | **17 · 2** | 14 · 0 | **17 · 0** | **17 · 0** | 9 · 0 |
+| renuka-p (43 · 3) | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 | 0 · 0 |
+| «Washer Classifier» (3 · 9) | 0 · 2 | 0 · 2 | 0 · 0 | 1 · 2 | 2 · 1 | 2 · 0 | 0 · 0 |
+| Kaggle (100 · 100) | no aplica | 92 · 1 | 90 · 0 | 79 · 0 | 96 · 6 (marginal) | 94 · 4 | 72 · 1 |
+| Edge Impulse (103 · 88) | no aplica | 49 · 7 | 51 · 1 | 10 · 1 | 26 · 1 | 78 · 5 | 17 · 3 |
+
+En negrita, la clase «aceptable» del AIAG. Archivos: `resultados/e13_informa.csv` (con la clásica_4, los intervalos y el AUC), `e13_informa_puntajes.csv`, `e13_informa_por_defecto.csv` y el log `e13_informa.log`.
+
+**Lectura:**
+- **saksit, la única golilla metálica, es la que mejor sale:** PatchCore (los dos), AnomalyDINO y Dinomaly detectan las 17 malas y retiran de 0 a 2 de 41 buenas. Pero son solo 17 malas: sin ninguna falla, la no detección queda por debajo de 19,5 % con 95 % de confianza (intervalo exacto), lejos de demostrar el 2 %. Por eso este set informa y no decide, como fijó la regla de tamaño antes de contar.
+- **renuka-p no retira nada con ningún método, aunque el AUC sea 1,00 en siete de ocho.** No es una falla de los métodos: con 9 buenas fuera de la prueba, solo 4 o 5 calibran, y con α = 3 % el umbral conformal necesita 33 o más; sin umbral (∞) no se retira ninguna pieza. Los métodos ordenan bien las piezas, pero con tan pocas buenas no hay cómo fijar el corte.
+- **«Washer Classifier» no dice nada:** 3 malas y 9 buenas de prueba, y AUC de 0,26 a 0,74. Con tan pocas piezas, cualquier número es ruido.
+- **En Kaggle se parece a e12:** el PatchCore propio detecta 92 de 100 malas con 1 falsa (el control, con el umbral de e12, daba 86 y 0; la diferencia sale del umbral de este protocolo, **no verificado**), y AnomalyDINO llega a «marginal» (96 · 6), lo más cerca del criterio de toda la tabla, sin alcanzarlo. La clásica no aplica en Kaggle ni en Edge Impulse (mide 88 % y 68 % de las que ajustan, bajo el 90 %).
+- **En Edge Impulse todos fallan por detección** (de 10 a 78 de 103), como en e12. Es el set con fotos más variadas.
+- **No cambia la decisión.** e13 se decide solo con MANTA, y ahí ninguno cumple. Lo de saksit muestra que en una golilla metálica con defectos visibles el enfoque podría funcionar, pero con 17 malas no se puede afirmar.
+
 **Sobre los 100 ms.** Son una referencia de fabricante, no una norma: 600 piezas por minuto en una clasificadora óptica de golillas (tabla «De dónde salen los números»). Se midieron en la CPU del servidor, un Intel i3-9100 con 4 hilos. Como la decisión falla por detección, un computador más rápido no la cambiaría.
 
 **Límites del servidor, no de los métodos:**
