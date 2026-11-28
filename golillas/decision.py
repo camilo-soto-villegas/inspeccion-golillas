@@ -4,6 +4,11 @@ Dos familias:
 - De una clase: aprenden solo de golillas buenas ("así se ve lo normal") y retiran
   lo que se aleja. Es como se calibra en planta con piezas patrón.
 - Supervisadas: aprenden de buenas y malas. Necesitan ejemplos de cada defecto.
+
+Alcance (ADR 0020, docs/valores.md filas 39 y 40): `modelos()`, `Tolerancias` y el p = 0,999 de
+`Mahalanobis` son de las versiones 1 a 4 (e06 a e11 y el inspector de calibracion.json), que
+reproducen los ADR 0011 a 0014. Desde e13 deciden `umbral_conformal`, `ic_exacto` y `clase_aiag`;
+la clásica usa solo la distancia de `Mahalanobis`, y su umbral `t` no se usa.
 """
 
 from __future__ import annotations
