@@ -105,6 +105,22 @@ Para cada método y tipo, se recorren como umbrales todos los puntajes observado
 5. **Lecturas que no estaban escritas,** solo para describir la curva y no para elegir un umbral: el menor falso positivo con el que a90/95 entra en el rango medido, y el menor con el que llega a la mediana de los defectos (asegura la mitad de las malas).
 6. **Dónde corre:** en norea (CPU, unos 1.000 ajustes), con `scripts/v7_c3_umbral.py`.
 
+### C3 · Resultado (29 nov 2026, 37 s en norea)
+**Mover el umbral no arregla lo que mostró C1.** Con hasta un 5 % de buenas retiradas (7 falsas o menos), el mejor a90/95 es el de Dinomaly: 1.389 px en la roja, que asegura 24 de 74 malas, y 2.669 px en la amarillo-verde, que asegura 21 de 72. Los dos salen con un umbral **más estricto** que el de e13 (3 y 0 falsas, y menos malas detectadas). Para asegurar la mitad de los defectos (a90/95 bajo la mediana) habría que retirar entre el 5 % y el 97 % de las buenas, según el método. En 7 de las 14 curvas no se llega nunca, por una de dos razones: el método ya detecta todas las malas antes de llegar, y entonces la curva POD deja de existir; o la curva no baja tanto (las clásicas y PaDiM en la amarillo-verde).
+
+![Falso positivo contra a90/95 al mover el umbral](../figuras/v7_c3_umbral.png)
+
+| | Umbral de e13 | Punto del 5 % (7 falsas) | Falsas para asegurar la mitad de los defectos |
+|---|---|---|---|
+| Roja | Retira de 3 a 6 de 148 buenas | Solo PatchCore entra en el rango: 2.849 px, asegura 4 de 74 | Dinomaly: 8 falsas (5,4 %), pero con solo 3 malas perdidas. Las clásicas: 125 y 143 (84 % y 97 %). Los demás no llegan |
+| Amarillo-verde | Retira de 4 a 6 de 144; WinCLIP, 10 (6,9 %) | Entran 5 métodos. El mejor es Dinomaly: 3.199 px, asegura 17 de 72 | Dinomaly: 15 falsas (10,4 %). PatchCore propio: 25 (17 %). WinCLIP: 30 (21 %). PatchCore: 53 (37 %). Las clásicas y PaDiM no llegan |
+
+Cada umbral está en `resultados/v7_c3_umbral.csv`, con el intervalo de Clopper-Pearson del falso positivo; el resumen, en `resultados/v7_c3_resumen.csv`. Con 148 y 144 buenas, la cota alta del 95 % en el umbral de e13 va de 5,8 % a 12,4 %, así que tampoco hay certeza de cumplir el 5 % del AIAG.
+
+**Contra lo esperado.** Se esperaba que bajar el umbral mejorara a90/95 a costa de más falsos positivos. En general pasa, pero **no de forma pareja**: a90/95 a veces mejora al **subir** el umbral. Pasa porque el análisis hit/miss premia que las perdidas sean las chicas. Si un umbral más estricto pierde unos defectos chicos más, la curva se empina y a90/95 baja, aunque el método detecte menos. Es lo que les pasa a los dos mejores puntos de Dinomaly. Lo contrario se ve en la clásica roja y en PatchCore amarillo-verde entre 15 % y 25 %: al detectar defectos chicos nuevos, la curva se aplana y a90/95 sube. También se esperaba que el umbral de e13 quedara cerca del punto del 5 %, y así fue: es un poco más estricto en 13 de 14 curvas (3 a 6 falsas contra 7). La excepción es WinCLIP amarillo-verde, que con las buenas de prueba retira 10.
+
+**Qué le dice esto a la guía.** La curva de intercambio es útil para una planta: dice cuánto cuesta en buenas botadas cada tamaño de defecto asegurado. En MANTA dice que asegurar defectos de tamaño común cuesta entre el 5 % y el 37 % de las buenas con las IA que llegan, y que con la clásica habría que botar casi todas las buenas o no se llega. Trae dos advertencias. **a90/95 no se puede mirar solo**, porque puede mejorar detectando menos; siempre va junto a la tasa de detección. Y, como en C1, las curvas mezclan tipos de defecto, así que los números valen para la mezcla de MANTA y no para cada tipo.
+
 ## C2a · Prueba secuencial (situación S5)
 1. **Plan:** p0 = 2 % y p1 = 5 % de no detección (límites «aceptable» y «marginal» del AIAG), con α = β = 5 %. Se calculan los límites de Wald, la curva de operación (probabilidad de aceptar según la no detección real) y el número promedio de malas, entre 0 y 10 %. Para revisar las aproximaciones de Wald se usan 100.000 pilotos simulados con semilla 0. Si no hay decisión a las 386 malas (el tamaño de la prueba fija con los mismos riesgos), se decide con la prueba fija.
 2. **Repetición sobre MANTA:** para cada método y tipo, las malas se ordenan por nombre de pieza, de menor a mayor, y se pasan una a una por el SPRT. Se informa la decisión y en qué mala se tomó, o «sin decisión» si se acaban las malas.

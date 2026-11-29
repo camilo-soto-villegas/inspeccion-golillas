@@ -1,0 +1,15 @@
+conjunto,metodo,e13_falsas,e13_fp,e13_detectadas,e13_a90_95,e13_estado,p5_falsas,p5_fp,p5_detectadas,p5_a90_95,p5_estado,fp_min_con_a90_95_en_rango,fp_min_asegura_mediana
+manta_red_washer,clasica_4,4,0.027027,36,12099.8,curva,7,0.0472973,36,12099.8,curva,0.540541,0.966216
+manta_red_washer,clasica_v3_6,4,0.027027,37,10616.7,curva,7,0.0472973,38,17562.7,curva,0.445946,0.844595
+manta_red_washer,patchcore_propio,5,0.0337838,54,17064.8,curva,7,0.0472973,61,8045.89,curva,0.0810811,
+manta_red_washer,patchcore,6,0.0405405,63,4279.09,curva,7,0.0472973,65,2848.59,curva,0.0405405,
+manta_red_washer,padim,5,0.0337838,47,138729,curva,7,0.0472973,49,163968,curva,0.27027,
+manta_red_washer,dinomaly,5,0.0337838,70,,sin_relacion,7,0.0472973,70,,sin_relacion,0,0.0540541
+manta_red_washer,winclip,3,0.0202703,52,196264,curva,7,0.0472973,58,,sin_relacion,,
+manta_yellow_green_washer,clasica_4,4,0.0277778,26,42895.6,curva,7,0.0486111,28,48318.9,curva,0.152778,
+manta_yellow_green_washer,clasica_v3_6,4,0.0277778,27,39247.6,curva,7,0.0486111,29,32677.1,curva,0.0486111,
+manta_yellow_green_washer,patchcore_propio,4,0.0277778,44,346382,curva,7,0.0486111,50,26036.6,curva,0.0347222,0.173611
+manta_yellow_green_washer,patchcore,6,0.0416667,43,30246,curva,7,0.0486111,48,9439.01,curva,0.0347222,0.368056
+manta_yellow_green_washer,padim,5,0.0347222,31,1.89268e+07,curva,7,0.0486111,41,inf,curva,0.243056,
+manta_yellow_green_washer,dinomaly,4,0.0277778,54,3142.18,curva,7,0.0486111,57,3198.96,curva,0,0.104167
+manta_yellow_green_washer,winclip,10,0.0694444,49,18312.9,curva,7,0.0486111,48,15145.2,curva,0.0138889,0.208333
