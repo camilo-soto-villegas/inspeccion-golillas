@@ -256,6 +256,25 @@ En negrita, la clase «aceptable» del AIAG. Archivos: `resultados/e13_informa.c
 - **En Edge Impulse todos fallan por detección** (de 10 a 78 de 103), como en e12. Es el set con fotos más variadas.
 - **No cambia la decisión.** e13 se decide solo con MANTA, y ahí ninguno cumple. Lo de saksit muestra que en una golilla metálica con defectos visibles el enfoque podría funcionar, pero con 17 malas no se puede afirmar.
 
+**Cuántas buenas hacen falta (`--pocas`, terminó el 28 nov 2026 a las 21:06, no decide).** AUC medio de 5 semillas en la prueba de MANTA, ajustando con 1, 4, 16 o 64 piezas buenas sacadas al azar de las que ajustan. WinCLIP no usa ninguna. Al lado, el AUC de la corrida que decide, con todas las que ajustan.
+
+| Método | Roja: 1 · 4 · 16 · 64 | Roja, con todas | Amarillo-verde: 1 · 4 · 16 · 64 | Amarillo-verde, con todas |
+|---|---|---|---|---|
+| PatchCore propio | 0,86 · 0,88 · 0,90 · 0,92 | 0,94 | 0,87 · 0,90 · 0,89 · 0,91 | 0,92 |
+| PatchCore | 0,88 · 0,90 · 0,93 · 0,95 | 0,95 | 0,85 · 0,87 · 0,89 · 0,91 | 0,90 |
+| PaDiM | 0,80 · 0,79 · 0,83 · 0,85 | 0,89 | 0,84 · 0,85 · 0,82 · 0,88 | 0,88 |
+| AnomalyDINO | 0,83 · 0,94 · 0,97 · 0,98 | error de memoria | 0,91 · 0,91 · 0,94 · 0,94 | error de memoria |
+| WinCLIP (0 buenas) | 0,95 | 0,95 | 0,93 | 0,93 |
+
+Archivos: `resultados/e13_pocas.csv` (162 filas, una por set, método, n y semilla) y `e13_pocas.log`, sin rutas del servidor. El log trae 41 avisos de memoria de la GPU del asignador de PyTorch, pero las 162 filas tienen AUC y ninguna quedó vacía. Si esos avisos hicieron que algún lote se procesara distinto, eso queda **no verificado**.
+
+**Lectura:**
+- **Con 64 buenas, PatchCore ya ordena casi igual que con todas.** El de anomalib llega a 0,95 y 0,91, lo mismo o algo más que con todas (0,95 y 0,90). El propio queda 0,01 a 0,02 bajo.
+- **AnomalyDINO es el que más gana con pocas buenas:** 0,98 en la roja con 64, más que cualquier método con todas, salvo Dinomaly (0,99). Con todas no se pudo medir, por la memoria de la GPU (arriba).
+- **WinCLIP, sin ninguna buena, ordena como PatchCore con todas.** Pero sin buenas no hay umbral conformal, así que no puede retirar piezas con el protocolo de e13.
+- **PaDiM no mejora en forma pareja** (en la amarillo-verde, 16 da menos que 4). Con 5 semillas, eso se lee como ruido.
+- **Qué no dice.** El AUC mide qué tan bien se ordenan las piezas, no si se cumple el 2 %. La vara sigue siendo de malas, no de buenas: para recalibrar un tipo nuevo bastan unas 64 buenas para ordenar, más 33 o más para el umbral, pero eso no demuestra la detección.
+
 **Sobre los 100 ms.** Son una referencia de fabricante, no una norma: 600 piezas por minuto en una clasificadora óptica de golillas (tabla «De dónde salen los números»). Se midieron en la CPU del servidor, un Intel i3-9100 con 4 hilos. Como la decisión falla por detección, un computador más rápido no la cambiaría.
 
 **Límites del servidor, no de los métodos:**

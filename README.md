@@ -55,7 +55,7 @@ El [catastro](docs/estado-del-arte.md#8-lo-que-e13-no-compara-catastro-de-la-v6-
 Lo que ya está medido:
 - **El umbral no pasa de un lote a otro.** En Edge Impulse, con el umbral calibrado en otro lote, PatchCore retiró de 10 a 20 de 88 buenas (e12). En planta hay que recalibrar por tipo de golilla, y probablemente por lote.
 - **La recalibración se hace solo con buenas,** que es lo que una planta tiene en abundancia.
-- **Cuántas buenas hacen falta** lo responde la curva de pocas muestras (`--pocas`: AUC con 1, 4, 16 y 64 piezas), en curso.
+- **Cuántas buenas hacen falta para ordenar bien las piezas: unas 64.** Con 64 piezas que ajustan, PatchCore llega al mismo AUC que con todas (0,95 y 0,91, contra 0,95 y 0,90), y AnomalyDINO llega a 0,98 en la roja. WinCLIP, sin ninguna buena, ya llega a 0,95 y 0,93. El AUC no es el criterio: dice qué tan bien se ordenan las piezas, no si se cumple el 2 % ([ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md), `--pocas`).
 
 Lo que falta, para la v6: la recalibración por lote o turno, la detección de deriva, la cámara, la luz y la óptica (con su costo), y la conexión al soplador o al PLC.
 
