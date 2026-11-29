@@ -50,7 +50,7 @@ NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE GRANTED BY THIS 
 
 ## Aviso de MANTA
 
-«MANTA Tiny», de Fan et al. (CVPR 2025), en figshare (https://figshare.com/articles/dataset/manta-tiny/27934938). figshare lo publica con CC BY 4.0 y la página del proyecto (https://grainnet.github.io/MANTA) con CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); mientras los autores no lo aclaren, se usa como CC BY-NC-SA 4.0. Ninguna de sus imágenes está en el repo; si alguna figura llega a mostrar una, esa figura queda bajo CC BY-NC-SA 4.0 y sin uso comercial. Lo mismo vale para la MANTA completa (las dos golillas, ADR 0021). Los CSV de `data/sellos/manta_*` solo traen nombres de archivo y huellas.
+«MANTA Tiny», de Fan et al. (CVPR 2025), en figshare (https://figshare.com/articles/dataset/manta-tiny/27934938). figshare lo publica con CC BY 4.0 y la página del proyecto (https://grainnet.github.io/MANTA) con CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); mientras los autores no lo aclaren, se usa como CC BY-NC-SA 4.0. Ninguna de sus imágenes está en el repo; si alguna figura llega a mostrar una, esa figura queda bajo CC BY-NC-SA 4.0 y sin uso comercial. Hoy las muestran `docs/figuras/e13_perdidas_roja.png`, `e13_perdidas_amarillo_verde.png` y `v7_portada.png` (recortes o vistas de 256 × 256 px, con el contorno de la máscara de los autores). Lo mismo vale para la MANTA completa (las dos golillas, ADR 0021). Los CSV de `data/sellos/manta_*` solo traen nombres de archivo y huellas.
 
 ## Avisos de Roboflow (ADR 0017)
 
