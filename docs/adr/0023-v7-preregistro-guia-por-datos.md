@@ -125,6 +125,12 @@ Cada umbral está en `resultados/v7_c3_umbral.csv`, con el intervalo de Clopper-
 1. **Plan:** p0 = 2 % y p1 = 5 % de no detección (límites «aceptable» y «marginal» del AIAG), con α = β = 5 %. Se calculan los límites de Wald, la curva de operación (probabilidad de aceptar según la no detección real) y el número promedio de malas, entre 0 y 10 %. Para revisar las aproximaciones de Wald se usan 100.000 pilotos simulados con semilla 0. Si no hay decisión a las 386 malas (el tamaño de la prueba fija con los mismos riesgos), se decide con la prueba fija.
 2. **Repetición sobre MANTA:** para cada método y tipo, las malas se ordenan por nombre de pieza, de menor a mayor, y se pasan una a una por el SPRT. Se informa la decisión y en qué mala se tomó, o «sin decisión» si se acaban las malas.
 
+**Precisiones del 29 nov 2026, anotadas antes de correr.**
+1. **Grilla:** no detección de 0 a 10 % cada 0,5 % (21 valores), con 100.000 pilotos simulados en cada uno, todos con un mismo generador de semilla 0, en ese orden.
+2. **Corte a las 386 malas:** si no hay decisión, decide la prueba fija de `scripts/v7_tamanos_muestra.py`, que acepta con 12 perdidas o menos. El promedio de malas simulado incluye ese corte.
+3. **Aproximaciones de Wald:** la curva de operación sale de la ecuación en h, p (p1/p0)^h + (1 − p) ((1 − p1)/(1 − p0))^h = 1, y el número promedio de malas sale de la identidad de Wald. Las dos ignoran el exceso sobre los límites, y la simulación dice cuánto pesa eso.
+4. **Dónde corre:** en norea (CPU), con `scripts/v7_c2a_sprt.py`.
+
 **Qué se espera.** Con estos límites, **aceptar exige al menos 95 malas seguidas sin perder ninguna**, y MANTA tiene 74 y 72. Así que ningún método puede ser aceptado, solo rechazado. Rechazar exige 4 malas perdidas hasta la mala 27, 5 hasta la 57 y 6 hasta la 88 (límite de rechazo 3,108 + 0,0328 × n, con los valores de arriba). La clásica debería quedar rechazada en pocas malas. Dinomaly en la roja (4 perdidas de 74) puede terminar sin decisión.
 
 ## C2b · Jerárquico con assurance (situación S3)

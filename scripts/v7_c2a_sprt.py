@@ -1,0 +1,197 @@
+"""C2a de la v7 (ADR 0023): prueba secuencial de Wald (SPRT) para el piloto de un inspector.
+
+Plan: no detección aceptable p0 = 2 % y no aceptable p1 = 5 % (límites «aceptable» y «marginal» del
+AIAG), con α = β = 5 %. Las malas se revisan de a una. Cada mala perdida suma log(p1/p0) a la razón de
+verosimilitud y cada detectada suma log((1 − p1)/(1 − p0)), que es negativo. Se rechaza el inspector
+si la suma llega a log((1 − β)/α) y se acepta si baja a log(β/(1 − α)). Si a las 386 malas (el tamaño
+de la prueba fija con los mismos riesgos, `scripts/v7_tamanos_muestra.py`) no hay decisión, se decide
+con la prueba fija: se acepta con 12 perdidas o menos.
+
+1. **El plan:** curva de operación (probabilidad de aceptar según la no detección real) y número
+   promedio de malas, con las aproximaciones de Wald (1945), y su revisión con 100.000 pilotos
+   simulados por cada no detección, de 0 a 10 % cada 0,5 %, con semilla 0.
+2. **Repetición sobre MANTA:** para cada método y golilla, las malas en orden de nombre de pieza pasan
+   una a una (detectada = e13 la retiró). Se informa la decisión y en qué mala, o «sin decisión».
+
+Salidas: `resultados/v7_c2a_plan.csv`, `resultados/v7_c2a_manta.csv` y `docs/figuras/v7_c2a_sprt.png`.
+Unos 800 millones de pasos simulados, vectorizados: corre en norea (CPU, segundos):
+    python scripts/v7_c2a_sprt.py
+"""
+
+from __future__ import annotations
+
+import importlib.util
+from math import log
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from scipy.optimize import brentq  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parents[1]
+RES, FIG = RAIZ / "resultados", RAIZ / "docs" / "figuras"
+
+
+def _modulo(nombre: str):
+    spec = importlib.util.spec_from_file_location(nombre, RAIZ / "scripts" / f"{nombre}.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+tam = _modulo("v7_tamanos_muestra")
+pod = _modulo("v7_c1_pod")  # solo por la paleta y los nombres
+
+P0, P1, ALFA, BETA = 0.02, 0.05, 0.05, 0.05
+A, B = log((1 - BETA) / ALFA), log(BETA / (1 - ALFA))  # límites de rechazo y de aceptación
+Z_PIERDE, Z_DETECTA = log(P1 / P0), log((1 - P1) / (1 - P0))
+N_FIJO, C_FIJO = tam.fijo(P0, P1)  # 386 malas, acepta con 12 perdidas o menos
+PILOTOS = 100_000
+GRILLA = np.round(np.arange(0, 0.1001, 0.005), 3)
+
+
+def wald(p: float) -> tuple[float, float]:
+    """(probabilidad de aceptar, número promedio de malas) con las aproximaciones de Wald (1945)."""
+    ez = p * Z_PIERDE + (1 - p) * Z_DETECTA
+    if p == 0:
+        return 1.0, B / Z_DETECTA
+    if abs(ez) < 1e-12:  # h = 0: el caso límite de Wald
+        return A / (A - B), -A * B / (p * Z_PIERDE**2 + (1 - p) * Z_DETECTA**2)
+
+    def g(h: float) -> float:
+        return p * (P1 / P0) ** h + (1 - p) * ((1 - P1) / (1 - P0)) ** h - 1
+
+    h = brentq(g, 1e-9, 60) if ez < 0 else brentq(g, -60, -1e-9)
+    ea, eb = np.exp(A * h), np.exp(B * h)
+    acepta = (ea - 1) / (ea - eb)
+    return float(acepta), float((acepta * B + (1 - acepta) * A) / ez)
+
+
+def simular(p: float, rng: np.random.Generator) -> tuple[float, float, float]:
+    """(prob. de aceptar, malas promedio, prob. de llegar a 386 sin decidir) con PILOTOS pilotos."""
+    acepta = np.zeros(PILOTOS, bool)
+    n_dec = np.full(PILOTOS, N_FIJO)
+    abiertos = np.ones(PILOTOS, bool)
+    llr = np.zeros(PILOTOS)
+    perdidas = np.zeros(PILOTOS, np.int32)
+    for n in range(1, N_FIJO + 1):
+        pierde = rng.random(PILOTOS) < p
+        llr += np.where(pierde, Z_PIERDE, Z_DETECTA)
+        perdidas += pierde
+        rechaza_ahora = abiertos & (llr >= A)
+        acepta_ahora = abiertos & (llr <= B)
+        acepta |= acepta_ahora
+        n_dec[rechaza_ahora | acepta_ahora] = n
+        abiertos &= ~(rechaza_ahora | acepta_ahora)
+    trunca = abiertos.copy()
+    acepta[abiertos] = perdidas[abiertos] <= C_FIJO  # sin decisión a las 386: decide la prueba fija
+    return float(acepta.mean()), float(n_dec.mean()), float(trunca.mean())
+
+
+def repetir(perdida: np.ndarray) -> dict:
+    """Pasa una secuencia de malas (True = perdida) por el SPRT."""
+    llr, d = 0.0, 0
+    for n, x in enumerate(perdida, start=1):
+        llr += Z_PIERDE if x else Z_DETECTA
+        d += int(x)
+        if llr >= A:
+            return dict(decision="rechaza", en_mala=n, perdidas_al_decidir=d)
+        if llr <= B:
+            return dict(decision="acepta", en_mala=n, perdidas_al_decidir=d)
+    return dict(decision="sin decisión", en_mala=np.nan, perdidas_al_decidir=d)
+
+
+def limite_rechazo(n: np.ndarray) -> np.ndarray:
+    """Perdidas con las que se rechaza a la mala n: d ≥ (A − n Z_DETECTA) / (Z_PIERDE − Z_DETECTA)."""
+    return (A - n * Z_DETECTA) / (Z_PIERDE - Z_DETECTA)
+
+
+def limite_acepta(n: np.ndarray) -> np.ndarray:
+    return (B - n * Z_DETECTA) / (Z_PIERDE - Z_DETECTA)
+
+
+def figura(plan: pd.DataFrame, manta: pd.DataFrame, pun: pd.DataFrame) -> None:
+    plt.rcParams.update({
+        "figure.facecolor": pod.SUPERFICIE, "axes.facecolor": pod.SUPERFICIE, "savefig.facecolor": pod.SUPERFICIE,
+        "axes.edgecolor": pod.EJE, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
+        "grid.color": pod.GRILLA, "grid.linewidth": 0.6, "axes.axisbelow": True, "font.size": 9,
+        "axes.titlelocation": "left", "axes.labelcolor": pod.TINTA2, "xtick.color": pod.TINTA2,
+        "ytick.color": pod.TINTA2, "text.color": pod.TINTA, "savefig.dpi": 150, "savefig.bbox": "tight",
+    })
+    fig, axs = plt.subplots(1, 4, figsize=(17, 4.6))
+    x = 100 * plan.p
+    axs[0].plot(x, plan.acepta_wald, color=pod.AZUL, lw=1.6, label="Wald (1945)")
+    axs[0].plot(x, plan.acepta_sim, "o", color=pod.NARANJA, ms=4, label="100.000 pilotos simulados")
+    axs[0].set_title("Probabilidad de aceptar el inspector")
+    axs[1].plot(x, plan.malas_wald, color=pod.AZUL, lw=1.6, label="Wald (1945)")
+    axs[1].plot(x, plan.malas_sim, "o", color=pod.NARANJA, ms=4, label="simulado (corta a las 386)")
+    axs[1].axhline(N_FIJO, color=pod.TINTA2, lw=0.8, ls="--")
+    axs[1].text(10, N_FIJO, "prueba fija: 386", ha="right", va="bottom", fontsize=8, color=pod.TINTA2)
+    axs[1].set_title("Malas que revisa en promedio")
+    for ax in axs[:2]:
+        for v in (2, 5):
+            ax.axvline(v, color=pod.TINTA2, lw=0.7, ls=":")
+        ax.set_xlabel("no detección real del inspector (%)")
+        ax.legend(frameon=False, fontsize=8)
+    n = np.arange(0, 101)
+    for ax, conjunto in zip(axs[2:], pod.CONJUNTOS):
+        ax.fill_between(n, limite_rechazo(n), 40, color=pod.GRILLA, alpha=0.7, lw=0)
+        ax.plot(n, limite_rechazo(n), color=pod.TINTA2, lw=1)
+        ax.plot(n, limite_acepta(n), color=pod.TINTA2, lw=1, ls="--")
+        ax.text(2, 37, "rechaza", fontsize=8, color=pod.TINTA2, va="top")
+        ax.text(98, limite_acepta(98) + 0.4, "acepta (desde la mala 95)", fontsize=8, color=pod.TINTA2, ha="right")
+        for metodo in pod.METODOS:
+            s = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
+            d = np.r_[0, np.cumsum(~s.retira.to_numpy(bool))]
+            color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
+            ax.step(np.arange(len(d)), d, where="post", color=color, lw=1.1, alpha=0.9)
+            r = manta[(manta.conjunto == conjunto) & (manta.metodo == metodo)].iloc[0]
+            if r.decision == "rechaza":
+                ax.plot(r.en_mala, d[int(r.en_mala)], "o", color=color, ms=4)
+            ax.text(len(d) - 1 + 1, d[-1], metodo, fontsize=7, color=color, va="center")
+        ax.set_xlim(0, 100)
+        ax.set_ylim(0, 40)
+        ax.set_xlabel("malas revisadas, en orden de nombre")
+        ax.set_ylabel("malas perdidas (acumuladas)")
+        ax.set_title(f"{pod.CONJUNTOS[conjunto]}: azul IA, naranja clásica")
+    fig.suptitle("C2a · Prueba secuencial de Wald para el piloto: no detección 2 % (acepta) contra 5 % (rechaza), "
+                 "α = β = 5 %. Con MANTA solo se puede rechazar: aceptar pide 95 malas sin pérdidas",
+                 x=0.01, ha="left", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.savefig(FIG / "v7_c2a_sprt.png")
+    plt.close(fig)
+
+
+def main() -> None:
+    rng = np.random.default_rng(0)
+    filas = []
+    for p in GRILLA:
+        aw, nw = wald(float(p))
+        as_, ns, tr = simular(float(p), rng)
+        filas.append(dict(p=p, acepta_wald=aw, acepta_sim=as_, malas_wald=nw, malas_sim=ns, sin_decidir_a_386=tr))
+    plan = pd.DataFrame(filas)
+    plan.to_csv(RES / "v7_c2a_plan.csv", index=False, float_format="%.6g")
+    pun = pd.read_csv(RES / "e13_metodos_puntajes.csv")
+    manta = []
+    for conjunto in pod.CONJUNTOS:
+        for metodo in pod.METODOS:
+            s = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
+            perdida = ~s.retira.to_numpy(bool)
+            manta.append(dict(conjunto=conjunto, metodo=metodo, malas=len(s), perdidas=int(perdida.sum()))
+                         | repetir(perdida))
+    manta = pd.DataFrame(manta)
+    manta.to_csv(RES / "v7_c2a_manta.csv", index=False)
+    figura(plan, manta, pun)
+    print(f"límites: rechaza con LLR ≥ {A:.4f}, acepta con LLR ≤ {B:.4f}; prueba fija {N_FIJO} malas, c = {C_FIJO}")
+    print(f"rechazo: d ≥ {A / (Z_PIERDE - Z_DETECTA):.3f} + {-Z_DETECTA / (Z_PIERDE - Z_DETECTA):.4f} n")
+    pd.set_option("display.width", 200)
+    print(plan.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+    print(manta.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
