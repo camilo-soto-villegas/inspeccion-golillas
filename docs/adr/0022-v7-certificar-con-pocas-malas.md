@@ -61,7 +61,7 @@ Se revisó en una sesión, solo con fichas, listados de archivos, nombres de arc
 
 **Resultado según la regla de parada: no apareció ningún set** con fotos reales, una clase buena, 149 malas o más de un tipo y una licencia abierta. **La v7 sigue por la rama B y no se vuelve a buscar.**
 
-**A5 es la única puerta que queda abierta, y no frena la rama B.** Si Camilo acepta las condiciones en Hugging Face y da el OK para bajar `realiadvariety_jsons.zip` (2,27 MB, solo etiquetas), se leen los conteos de `retaining_ring` y se aplica la misma regla. Si pasa, vuelve el embudo de la v6 para ese tipo, sabiendo que no es una golilla. Si no se hace en la v7, la rama A queda cerrada sin set.
+**A5 es la única puerta que queda abierta, y no frena la rama B.** Si Camilo acepta las condiciones en Hugging Face y da el OK para bajar `realiadvariety_jsons.zip` (2,27 MB, solo etiquetas), se leen los conteos de `retaining_ring` y se aplica la misma regla. Si pasa, vuelve el embudo de la v6 para ese tipo, sabiendo que no es una golilla. **Si Camilo no lo hace antes del commit del pre-registro, A5 queda descartada** y la rama A, cerrada sin set.
 
 ### Rama B · Catálogo de herramientas matemáticas (lista larga, después se descarta)
 Se hace como el embudo del [ADR 0019](0019-v6-metodo-de-seleccion.md): primero todo lo que podría servir y después un filtro con criterios fijos. Las fuentes y los números de esta tabla son de memoria y quedan **no verificados** hasta leerlos en la fuente primaria, como pide la [regla de justificación de valores](0020-regla-justificacion-de-valores.md).
