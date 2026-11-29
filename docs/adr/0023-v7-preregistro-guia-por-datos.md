@@ -97,6 +97,14 @@ Para cada método y tipo, se recorren como umbrales todos los puntajes observado
 
 **Qué se espera.** Bajar el umbral mejora a90/95 a costa de más falsos positivos. El umbral de e13 debería quedar cerca del punto del 5 %, porque fue calibrado para un 3 %.
 
+### C3 · Precisiones del 29 nov 2026, anotadas antes de correr
+1. **El punto del 5 %.** Tomado al pie de la letra, «el umbral más alto cuyo falso positivo no pasa del 5 %» sería siempre el puntaje más alto, con 0 falsas. Se usa lo que el texto quiso decir: el umbral **más permisivo** con a lo más el 5 % de buenas retiradas (⌊0,05 · buenas⌋ = 7 falsas), el mismo punto que `punto_roc` del [ADR 0019](0019-v6-metodo-de-seleccion.md).
+2. **Regla de retiro:** se retira si el puntaje supera el umbral, como en e13. Un puntaje infinito (la clásica no midió la pieza) se retira siempre. Se recorren los puntajes finitos observados, más esos dos umbrales.
+3. **Cota del falso positivo:** intervalo exacto de Clopper-Pearson del 95 %, el mismo de `golillas.decision.ic_exacto`.
+4. **a90/95 en cada umbral:** con la función de C1 sin cambios. Si en ese umbral no hay curva (detecta todas, el tamaño separa por completo o la pendiente no pasa la prueba), se anota el estado y no hay a90/95.
+5. **Lecturas que no estaban escritas,** solo para describir la curva y no para elegir un umbral: el menor falso positivo con el que a90/95 entra en el rango medido, y el menor con el que llega a la mediana de los defectos (asegura la mitad de las malas).
+6. **Dónde corre:** en norea (CPU, unos 1.000 ajustes), con `scripts/v7_c3_umbral.py`.
+
 ## C2a · Prueba secuencial (situación S5)
 1. **Plan:** p0 = 2 % y p1 = 5 % de no detección (límites «aceptable» y «marginal» del AIAG), con α = β = 5 %. Se calculan los límites de Wald, la curva de operación (probabilidad de aceptar según la no detección real) y el número promedio de malas, entre 0 y 10 %. Para revisar las aproximaciones de Wald se usan 100.000 pilotos simulados con semilla 0. Si no hay decisión a las 386 malas (el tamaño de la prueba fija con los mismos riesgos), se decide con la prueba fija.
 2. **Repetición sobre MANTA:** para cada método y tipo, las malas se ordenan por nombre de pieza, de menor a mayor, y se pasan una a una por el SPRT. Se informa la decisión y en qué mala se tomó, o «sin decisión» si se acaban las malas.
