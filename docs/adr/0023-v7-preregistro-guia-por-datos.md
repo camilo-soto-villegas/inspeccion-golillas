@@ -169,6 +169,17 @@ Todos los rechazos llegan con 4 o 5 malas perdidas, justo donde los pone el lím
 
 **Qué se espera.** En e13 los métodos pierden entre el 5 % y más de la mitad de las malas en MANTA, y saksit y Edge Impulse dan otras tasas. Se espera una población ancha, con la tasa de un tipo nuevo probablemente sobre el 2 %. En ese caso la assurance no llega al 80 % con ningún n: **la hipótesis principal de la v7 falla para estos métodos**, y la lectura para una planta es «no gastes en un piloto hasta mejorar el detector». La hipótesis se cumple solo si algún método muestra tasas bajas y parecidas entre sets. Las dos respuestas se publican.
 
+### C2b · Precisiones del 29 nov 2026, anotadas antes de correr
+1. **Desviación forzada: la clásica tiene 4 sets.** En Edge Impulse, e13 la marcó «no aplica», porque no mide el 90 % de las piezas. Sus dos modelos usan MANTA (2), saksit y Washer Classifier. Los otros 5 métodos usan los 5 sets.
+2. **Pérdidas:** en MANTA salen de `retira` en `e13_metodos_puntajes.csv`; en los otros sets, de `n_malas − malas` en `e13_informa.csv`. Todas con el umbral de e13.
+3. **Grilla:** 500 × 500 puntos. La posterior es proporcional a αβ(α + β)^(−5/2) por el producto de las beta-binomiales (ecuaciones 5.8 a 5.10). Los pares (α, β) se sacan por celda, según su masa, con un salto uniforme dentro de la celda, como en BDA3.
+4. **Bordes:** la franja del 5 % exterior de cada eje. Si guarda más del 1 % de la masa, se informa «con estos sets el modelo no aprende la población».
+5. **Chequeo predictivo:** las réplicas usan la misma θ_j de cada set, sacada de su posterior (BDA3, 6.3). Un set no calza si P(y_rep ≥ y) o P(y_rep ≤ y) baja de 2,5 %. Como lectura secundaria se repite con una θ nueva de la población, que pregunta si el set se parece a los demás.
+6. **P(θ_nuevo < 2 %)** se calcula exacta en la grilla. La predictiva de θ_nuevo sale de 4.000 sorteos.
+7. **Assurance:** la posterior de θ al terminar el piloto actualiza también la grilla con lo que vio el piloto, porque un tipo nuevo también enseña sobre la población. Como P(θ < 2 % | y) baja cuando y sube, se busca la mayor y que sale bien para cada n, y la assurance es la fracción de pilotos con esa y o menos. Todo usa un solo generador de semilla 0, método por método y en el orden de la lista.
+8. **Prueba con datos sintéticos** (población Beta(2, 48), 80 malas por grupo): con 30 grupos, el modelo recupera la media poblacional (0,0397 contra 0,04); con 5 queda ancho, como se espera.
+9. **Dónde corre:** en norea (CPU), con `scripts/v7_c2b_jerarquico.py`.
+
 ## Lo que no se hace
 - Recalibrar umbrales de e13, elegir un método con estos resultados o cambiar el criterio del ADR 0017.
 - Tocar las buenas nuevas de D3 o bajar datos nuevos.
