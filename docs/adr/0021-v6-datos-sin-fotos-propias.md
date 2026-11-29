@@ -27,6 +27,23 @@ Se buscó en Zenodo, figshare y Hugging Face (con sus API), en Kaggle (con su co
 - **Son menos piezas de lo que parece.** Los nombres repiten la pieza volteada (`_horizontal_`, `_vertical_` y `_horizontal_vertical_`). Sin contar los volteos quedan unas 140 piezas, recortadas de 23 fotos de origen, con unas 89 rojas y 48 rosadas. Unas 88 piezas aparecen en más de una partición (train, valid y test), es decir, hay fuga dentro del set.
 - **Conclusión: no sirven como prueba sellada,** ni con la vara baja: sin buenas del mismo montaje no se calibra el umbral, y ni las rojas llegan a las 99 malas que pediría la meta de 3 % con 95 % de confianza.
 
+**Segunda búsqueda (28 nov 2026, a pedido de Camilo, solo fichas, listados y nombres de archivo, sin bajar datos).** Se buscó en Mendeley Data, IEEE DataPort, GitHub, Papers with Code y portales chinos (búsqueda «垫圈 缺陷 数据集»), y piezas anulares parecidas (O-rings, sellos y anillos de retención).
+
+| Fuente | Qué es | Por qué sirve o no |
+|---|---|---|
+| Real-IAD (CVPR 2024, [Hugging Face](https://huggingface.co/datasets/Real-IAD/Real-IAD), CC BY-NC-SA 4.0 según su ficha) | 30 objetos, 5 vistas | Ninguna de sus 30 categorías es un anillo ni una golilla (figura 2 del paper) |
+| Real-IAD D³ (CVPR 2025) | 20 objetos, 2D y 3D | Ninguna golilla ni anillo (listado de archivos en Hugging Face) |
+| **Real-IAD Variety** ([Hugging Face](https://huggingface.co/datasets/Real-IAD/Real-IAD_Variety), Pattern Recognition 2026) | 160 objetos, 5 vistas (una cenital y cuatro laterales), 198.960 imágenes | **Única candidata:** `retaining_ring`, un anillo de retención metálico (4,02 GB, uno de los archivos más grandes del set). No trae golillas. Ver abajo |
+| Roboflow «oringdefect» (CC BY 4.0) | O-rings con clase `good` | 227 fotos en total |
+| GitHub `xika1234/automotive-seal-ring-dataset` | Sellos de ECU de auto | Solo malas, sin licencia, datos en Baidu |
+| GitHub `lonlonago/Screw-Bolt-and-Washer…` | 143 cajas de golilla mala y 367 buenas | De pago ($89), sin licencia ni fuente original, con rotaciones aumentadas |
+| Mendeley, IEEE DataPort, 3D (Open-Industry, IEC3D-AD) | Telas, obleas, rodamientos; golillas en nubes de puntos 3D | No son fotos de golillas, o son 3D |
+
+**Real-IAD Variety, `retaining_ring`: lo que se sabe y lo que no.** Es metálico y viene en 5 vistas, como MANTA, así que el protocolo de e13 se aplica igual, y el proyecto nunca lo ha mirado (el [catastro](../estado-del-arte.md) solo lo nombró). Pero:
+- **No es una golilla:** es un anillo de retención (tipo Seeger), plano y anular, que cumple otra función. Usarlo como tipo de golilla es una decisión de alcance de Camilo.
+- **No se sabe cuántas malas y buenas trae.** El promedio del set es de unas 199 piezas malas y unas 50 buenas por categoría (31.809 y 7.981 piezas en 160 categorías, sección 4.1 del paper). Si `retaining_ring` está en el promedio, pasa las 149 malas, pero con unas 50 buenas solo alcanza para ajustar con unas 17 y calibrar con 33 (α = 3 %), y no quedan buenas para medir el falso rechazo. Todo esto es **no verificado** por categoría: los conteos están en `realiadvariety_jsons.zip` (2,27 MB), que pide aceptar las condiciones del set en Hugging Face.
+- **Licencia: no verificada.** El `LICENSE.txt` del set pide la misma aceptación. Pesa lo mismo que el de Real-IAD (20.850 bytes), que es CC BY-NC-SA 4.0 y «solo para investigación», pero eso no se comprobó.
+
 **Resultado: no hay un set público con 149 malas por tipo.** Ni sumando las dos golillas de MANTA (146), que además son tipos distintos y el criterio es por tipo.
 
 ## Opciones sin fotos propias
