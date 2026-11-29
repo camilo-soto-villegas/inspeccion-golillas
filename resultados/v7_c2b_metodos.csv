@@ -1,0 +1,8 @@
+metodo,sets,malas,perdidas,masa_borde,aprende,p_theta_nuevo_bajo_2,theta_nuevo_mediana,theta_nuevo_lo,theta_nuevo_hi,assurance_500,n_assurance_50,n_assurance_80,sets_que_no_calzan,sets_raros_como_nuevos
+clasica_4,4,166,102,0.00151079,True,0.0199381,0.681781,0.120158,0.994207,0.016,,,,
+clasica_v3_6,4,166,98,0.00289799,True,0.0114368,0.627357,0.2526,0.970455,0.01025,,,,
+patchcore_propio,5,269,105,0.00679875,True,0.159637,0.368283,6.60982e-05,0.999178,0.142,,,,
+patchcore,5,269,95,0.00825454,True,0.183763,0.333613,1.04291e-05,0.999585,0.1565,,,,
+padim,5,269,166,2.92789e-05,True,0.0384187,0.547063,0.0364509,0.980662,0.029,,,,
+dinomaly,5,269,48,0.00027858,True,0.150355,0.152045,0.00102817,0.764667,0.11725,,,,
+winclip,5,269,142,0.000212533,True,0.0355524,0.558371,0.043711,0.989794,0.0285,,,,

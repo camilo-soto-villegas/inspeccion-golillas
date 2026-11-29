@@ -172,22 +172,30 @@ def figura(S: pd.DataFrame, M: pd.DataFrame, A: pd.DataFrame) -> None:
         ax.text(101, yb, f"P(θ < 2 %) = {m.p_theta_nuevo_bajo_2:.2f}".replace(".", ","), va="center", fontsize=8)
     ax.axvline(2, color=pod.TINTA2, lw=0.8, ls=":")
     ax.set_yticks(-np.arange(len(pod.METODOS)), pod.METODOS)
-    ax.set_xlim(0, 100)
+    ax.set_xlim(-2, 102)
     ax.set_xlabel("malas perdidas (%)")
     for c, mk in marcas.items():
         ax.plot([], [], mk, color=pod.TINTA2, mfc="none", label=SETS[c])
     ax.plot([], [], color=pod.AZUL, lw=6, alpha=0.25, label="tipo nuevo: 90 % de la predictiva")
-    ax.legend(frameon=False, fontsize=8, loc="lower right", ncol=2)
+    ax.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.45, -0.13), ncol=3)
     ax.set_title("Pérdidas en cada set y lo que se espera de un tipo nuevo", fontsize=10)
     ax = axs[1]
+    finales = {}
     for metodo in pod.METODOS:
         a = A[A.metodo == metodo]
         color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
         ax.plot(a.n, 100 * a.assurance, color=color, lw=1.4)
-        ax.text(505, 100 * a.assurance.iloc[-1], metodo, fontsize=7, color=color, va="center")
+        finales[metodo] = 100 * a.assurance.iloc[-1]
+    altos = sorted((m for m in finales if finales[m] >= 5), key=finales.get, reverse=True)
+    for k, metodo in enumerate(altos):  # etiquetas separadas para que no se encimen
+        ax.text(508, finales[altos[0]] + 3 - 4.5 * k, f"{metodo} ({finales[metodo]:.0f} %)", fontsize=7.5,
+                color=pod.AZUL, va="center")
+    bajos = [m for m in pod.METODOS if m not in altos]
+    ax.text(300, max(finales[m] for m in bajos) + 2.5, ", ".join(bajos) + ": bajo 3 %", fontsize=7.5,
+            color=pod.TINTA2, ha="center", va="bottom")
     for nivel in (50, 80):
         ax.axhline(nivel, color=pod.TINTA2, lw=0.7, ls=":")
-    ax.set_xlim(0, 560)
+    ax.set_xlim(0, 640)
     ax.set_ylim(0, 100)
     ax.set_xlabel("malas del piloto en el tipo nuevo")
     ax.set_ylabel("pilotos que salen bien (%)")

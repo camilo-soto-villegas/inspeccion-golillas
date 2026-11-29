@@ -180,6 +180,33 @@ Todos los rechazos llegan con 4 o 5 malas perdidas, justo donde los pone el lím
 8. **Prueba con datos sintéticos** (población Beta(2, 48), 80 malas por grupo): con 30 grupos, el modelo recupera la media poblacional (0,0397 contra 0,04); con 5 queda ancho, como se espera.
 9. **Dónde corre:** en norea (CPU), con `scripts/v7_c2b_jerarquico.py`.
 
+### C2b · Resultado (29 nov 2026, 86 s en norea)
+**La hipótesis principal de la v7 falla con estos detectores, tal como se esperaba.** Ningún método llega al 50 % de assurance, ni con 500 malas en el piloto. El mejor es PatchCore: solo el 16 % de los pilotos saldría bien. El modelo sí aprende la población, pero aprende que es muy ancha: saber cómo le fue al inspector con otras golillas dice poco de cómo le irá con una nueva. La lectura para una planta es la que quedó escrita antes de correr: **no gastes en un piloto hasta mejorar el detector.**
+
+![Modelo jerárquico: pérdidas por set, tipo nuevo y assurance](../figuras/v7_c2b_jerarquico.png)
+
+| Método | Sets | Tipo nuevo: pérdida esperada (mediana y 90 %) | P(θ_nuevo < 2 %) | Assurance con 500 malas |
+|---|---|---|---|---|
+| `clasica_4` | 4 | 68 % (12 a 99 %) | 0,02 | 2 % |
+| `clasica_v3_6` | 4 | 63 % (25 a 97 %) | 0,01 | 1 % |
+| `patchcore_propio` | 5 | 37 % (casi 0 a casi 100 %) | 0,16 | 14 % |
+| `patchcore` | 5 | 33 % (casi 0 a casi 100 %) | 0,18 | 16 % |
+| `padim` | 5 | 55 % (4 a 98 %) | 0,04 | 3 % |
+| `dinomaly` | 5 | 15 % (0,1 a 76 %) | 0,15 | 12 % |
+| `winclip` | 5 | 56 % (4 a 99 %) | 0,04 | 3 % |
+
+Todo está en `resultados/v7_c2b_metodos.csv`, `v7_c2b_sets.csv` y `v7_c2b_assurance.csv`.
+
+**Controles:**
+- **Grilla:** la masa en los bordes queda bajo el 1 % en los 7 métodos; la más alta es PatchCore, con 0,83 %. La posterior se concentra, así que la conclusión no sale de una grilla corta. Con 5 sets, igual queda cerca del límite.
+- **Chequeo predictivo:** ningún set queda fuera, ni con su propia θ ni con una θ nueva de la población. No es una buena noticia: la población es tan ancha que cualquier set cabe. Con 5 sets el chequeo tiene poca potencia para detectar un set raro.
+
+**Cómo se ve la assurance.** Con menos de 70 a 100 malas (según el método), ningún piloto puede salir bien: ni perdiendo 0 alcanza el 95 % de confianza. Desde ahí, sale bien si pierde 0. Con 500 malas sale bien si pierde 5 o menos. La assurance se estanca en vez de subir con más malas. Un piloto solo sale bien si la no detección real del tipo nuevo ronda el 1 % o menos. La población le da poca probabilidad a una no detección tan baja: P(θ_nuevo < 2 %) va de 0,01 a 0,18 según el método. Más malas no cambian esa probabilidad; solo la miden mejor.
+
+**Lo que no se esperaba.** PatchCore tiene más P(θ_nuevo < 2 %) que Dinomaly (0,18 contra 0,15), aunque pierde el doble de malas en total (95 contra 48 de 269). Pasa porque los sets de PatchCore están más repartidos: pierde 0 de 17 en saksit y 52 de 103 en Edge Impulse. Eso da una población más ancha, con más chance de un tipo nuevo muy bueno, pero también de uno muy malo. Por eso P(θ_nuevo < 2 %) no sirve para ordenar métodos: mide lo ancha que es la población, no solo lo bueno que es el método.
+
+**Qué le dice esto a la guía (situación S3).** La herramienta funciona: con 30 sets sintéticos recupera la población. Pero solo ayuda si el inspector se comporta parecido en todos los sets. Con estos 5 sets de golillas, un mismo método cambia mucho de un set a otro. PatchCore pierde el 0 % en saksit y el 50 % en Edge Impulse; PaDiM, el 18 % y el 90 %. El modelo lo dice: no se puede pedir prestada evidencia de otros sets. Para una planta, eso significa que primero hay que mejorar el detector y después medir. Ese diagnóstico ya es una respuesta útil de la guía.
+
 ## Lo que no se hace
 - Recalibrar umbrales de e13, elegir un método con estos resultados o cambiar el criterio del ADR 0017.
 - Tocar las buenas nuevas de D3 o bajar datos nuevos.
