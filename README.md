@@ -61,6 +61,8 @@ Lo que falta, para la v6: la recalibración por lote o turno, la detección de d
 
 > **Hasta dónde llega este resultado.** Las dos golillas que deciden son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas. Y **MANTA se usa con licencia CC BY-NC-SA 4.0:** sirve para este repo abierto, pero no para un cliente comercial. Para una planta haría falta un set sellado nuevo, de la golilla real, con 149 malas o más por tipo. Ningún set público lo tiene hoy, ni la MANTA completa, que trae las mismas malas ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)). Entre el entrenamiento y la prueba de MANTA no hay copias exactas (hash perceptual, `scripts/fuga.py`).
 
+> **Lo que sigue: la v7, en curso.** El hallazgo principal no es un detector, sino un problema de la industria: no hay datos públicos para certificar un inspector de golillas, porque las fallas son raras. La v7 busca cómo validar con pocas malas y cuántas piezas necesitaría una planta: un modelo bayesiano jerárquico, curvas de probabilidad de detección (POD) y un protocolo de piloto secuencial ([ADR 0022](docs/adr/0022-v7-certificar-con-pocas-malas.md)).
+
 ## Pruébalo
 1. Instala [Python](https://www.python.org/downloads/) 3.11 o más nuevo.
 2. Descarga el proyecto:
