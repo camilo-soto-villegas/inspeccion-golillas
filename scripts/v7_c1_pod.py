@@ -155,8 +155,8 @@ def curva_pod(x: np.ndarray, y: np.ndarray, area: np.ndarray, grupo: np.ndarray)
         fila |= dict(a90_95=float(np.exp(cota_superior(x, y, 0.9, l1, L90, C_UNO))),
                      a90_95_conjunto=float(np.exp(cota_superior(x, y, 0.9, l1, L90, C_DOS))))
     if not hay_curva:
-        fila |= dict(estado="sin_relacion", lectura=f"sin curva POD: la pendiente no es positiva con p < 0,05 "
-                     f"(b1 = {b1:.2f}, p = {p_pend:.3f})")
+        fila |= dict(estado="sin_relacion", lectura="sin curva POD: la pendiente no es positiva con p < 0,05 "
+                     + f"(b1 = {b1:.2f}, p = {p_pend:.3f})".replace(".", ","))
         return fila
     a95 = fila["a90_95"]
     asegura = float((area >= a95).mean()) if np.isfinite(a95) else 0.0
@@ -166,9 +166,11 @@ def curva_pod(x: np.ndarray, y: np.ndarray, area: np.ndarray, grupo: np.ndarray)
     elif a95 > area.max():
         lectura = "no alcanza el 90 % en el rango medido"
     else:
-        lectura = f"a90/95 = {a95:,.0f} px; el {asegura:.0%} de las malas tiene un defecto de ese tamaño o más"
+        lectura = f"a90/95 = {miles(a95)} px; el {asegura:.0%} de las malas tiene un defecto de ese tamaño o más"
+        lectura = lectura.replace("%", " %")
     if p_mezcla < ALFA_PRUEBA:
-        lectura += f" · mezcla de tipos de defecto (p = {p_mezcla:.3f})"
+        p_txt = "p < 0,0001" if p_mezcla < 1e-4 else f"p = {p_mezcla:.4f}".replace(".", ",")
+        lectura += f" · mezcla de tipos de defecto ({p_txt})"
     return fila | dict(lectura=lectura)
 
 
@@ -238,8 +240,9 @@ def figura(d: pd.DataFrame, P: pd.DataFrame, B: pd.DataFrame) -> None:
         "axes.titlesize": 10, "axes.titlelocation": "left", "axes.labelcolor": TINTA2, "xtick.color": TINTA2,
         "ytick.color": TINTA2, "text.color": TINTA, "savefig.dpi": 150, "savefig.bbox": "tight",
     })
-    fig, axs = plt.subplots(2, len(METODOS), figsize=(17, 6.2), sharex="row", sharey=True)
+    fig, axs = plt.subplots(2, len(METODOS), figsize=(17, 7), sharex=True, sharey=True)
     rng = np.random.default_rng(0)  # solo para separar los puntos en la vertical
+    xs = np.geomspace(20, VISTA_PX, 300)
     for i, conjunto in enumerate(CONJUNTOS):
         for j, metodo in enumerate(METODOS):
             ax = axs[i, j]
@@ -247,36 +250,37 @@ def figura(d: pd.DataFrame, P: pd.DataFrame, B: pd.DataFrame) -> None:
             f = P[(P.conjunto == conjunto) & (P.metodo == metodo) & (P.medida == "a_max")].iloc[0]
             a, y = s.a_max.to_numpy(float), s.retira.to_numpy(float)
             ax.scatter(a, y + rng.uniform(-0.035, 0.035, len(y)), s=9, color=GRIS, alpha=0.8, lw=0, zorder=2)
-            xs = np.geomspace(a.min() * 0.8, a.max() * 1.25, 200)
-            if f.get("b1", 0) > 0:
-                ax.plot(xs, expit(f.b0 + f.b1 * np.log(xs)), color=AZUL, lw=1.8, zorder=3)
-                b = B[(B.conjunto == conjunto) & (B.metodo == metodo)]
-                b = b[np.isfinite(b.a_p_95)]
-                ax.plot(b.a_p_95, b.p, color=AZUL, lw=1, ls="--", zorder=3)
+            ax.axvspan(a.max(), VISTA_PX, color=GRILLA, alpha=0.5, lw=0, zorder=0)  # fuera del rango medido
             ax.axhline(0.9, color=TINTA2, lw=0.7, ls=":")
-            if f.estado == "curva" and np.isfinite(f.a90_95) and f.a90_95 <= a.max() * 1.25:
-                ax.axvline(f.a90_95, color=NARANJA, lw=1.4)
-            if f.estado == "curva":
-                txt = ("a90/95 = " + miles(f.a90_95) + " px" if np.isfinite(f.a90_95) and f.a90_95 <= a.max()
-                       else "no llega al 90 %\nen el rango medido")
+            curva = f.estado == "curva"
+            if f.get("b1", 0) > 0:
+                ax.plot(xs, expit(f.b0 + f.b1 * np.log(xs)), color=AZUL if curva else GRIS, lw=1.8, zorder=3)
+            if curva:
+                b = B[(B.conjunto == conjunto) & (B.metodo == metodo)]
+                ax.plot(b.a_p_95, b.p, color=AZUL, lw=1, ls="--", zorder=3)
+                if f.a90_95 <= a.max():
+                    ax.axvline(f.a90_95, color=NARANJA, lw=1.4, zorder=4)
+                    txt = f"a90/95 = {miles(f.a90_95)} px (asegura {f.frac_aseguradas:.0%})".replace("%", " %")
+                else:
+                    txt = "no llega al 90 % en el rango"
             else:
-                txt = "sin curva POD\n" + (f"pendiente p = {f.p_pendiente:.2f}" if "p_pendiente" in f
-                                           and np.isfinite(f.p_pendiente) else f.lectura)
-            ax.text(0.03, 0.80, txt, transform=ax.transAxes, fontsize=8, color=TINTA, va="top")
+                txt = "sin curva POD" + (f" (pendiente p = {f.p_pendiente:.2f})".replace(".", ",")
+                                         if "p_pendiente" in f and np.isfinite(f.p_pendiente) else "")
+            ax.set_title(f"{metodo} · detecta {int(y.sum())}/{len(y)}\n{txt}", fontsize=9)
             ax.set_xscale("log")
+            ax.set_xlim(20, VISTA_PX)
             ax.set_ylim(-0.08, 1.08)
-            if i == 0:
-                ax.set_title(metodo, fontsize=10)
+            ax.set_yticks([0, 0.5, 0.9, 1], ["0", "0,5", "0,9", "1"])
             if j == 0:
                 ax.set_ylabel(f"{CONJUNTOS[conjunto]}\nprob. de detección")
             if i == 1:
                 ax.set_xlabel("área del defecto (px, vista mayor)")
-            ax.text(0.97, 0.06, f"{int(y.sum())}/{len(y)}", transform=ax.transAxes, ha="right", fontsize=8,
-                    color=TINTA2)
-    fig.suptitle("C1 · Curva POD hit/miss (MIL-HDBK-1823A) con las malas de MANTA: línea azul = ajuste logit "
-                 "sobre log(área), discontinua = cota inferior del 95 %, naranja = a90/95; puntos = malas "
-                 "(arriba detectadas, abajo perdidas)", x=0.01, ha="left", fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.suptitle("C1 · Curva POD hit/miss (MIL-HDBK-1823A) con las malas de MANTA, umbral de e13 sin cambiar\n"
+                 "Azul: ajuste logit sobre log(área); discontinua: cota inferior del 95 %; naranja: a90/95. "
+                 "Puntos: malas (arriba detectadas, abajo perdidas). Gris: sobre el defecto más grande, hasta "
+                 "una vista entera. Todas las curvas mezclan tipos de defecto (p < 0,05).",
+                 x=0.01, ha="left", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(FIG / "v7_c1_pod.png")
     plt.close(fig)
 

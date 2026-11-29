@@ -63,6 +63,35 @@ Se escribieron después de leer las máscaras y antes de cruzar las áreas con l
 
 Scripts: `scripts/v7_c1_areas.py` (norea, 0,7 s, 50 MB) y `scripts/v7_c1_pod.py` (Mac, segundos). Tabla: `resultados/v7_c1_areas.csv`.
 
+### C1 · Resultado (29 nov 2026, corrido una vez después de fijar las precisiones)
+**Con el umbral de e13, ningún método asegura el 90 % de detección para un defecto de tamaño común.** Solo 4 de las 14 curvas llegan a un a90/95 dentro de los tamaños medidos. La mejor es Dinomaly en la amarillo-verde: detecta al menos el 90 % de los defectos desde **3.142 px** (5 % de una vista), con 95 % de confianza, y solo el 25 % de las malas tiene un defecto así de grande. Además, **las 14 curvas mezclan tipos de defecto**: con el mismo tamaño, una raya y un fragmento no se detectan igual. Por eso una sola curva por tamaño no describe bien a ningún método.
+
+![Curva POD de cada método en las dos golillas de MANTA](../figuras/v7_c1_pod.png)
+
+| Método | Roja: detecta | Roja: a90/95 | Amarillo-verde: detecta | Amarillo-verde: a90/95 |
+|---|---|---|---|---|
+| `clasica_4` | 36/74 | no llega (12.100 px) | 26/72 | no llega (42.896 px) |
+| `clasica_v3_6` | 37/74 | no llega (10.617 px) | 27/72 | no llega (39.248 px) |
+| `patchcore_propio` | 54/74 | no llega (17.065 px) | 44/72 | no llega (346.382 px) |
+| `patchcore` | 63/74 | **4.279 px**, asegura 1 de 74 | 43/72 | **30.246 px**, asegura 3 de 72 |
+| `padim` | 47/74 | no llega (138.729 px) | 31/72 | no llega (18,9 millones de px) |
+| `dinomaly` | 70/74 | **sin curva POD** (pendiente p = 0,082) | 54/72 | **3.142 px**, asegura 18 de 72 |
+| `winclip` | 52/74 | no llega (196.264 px) | 49/72 | **18.313 px**, asegura 3 de 72 |
+
+«No llega» quiere decir que a90/95 queda sobre el defecto más grande medido: 4.729 px en la roja y 35.747 px en la amarillo-verde. La mitad de los defectos mide menos de 1.014 px en la roja y de 1.234 px en la amarillo-verde. Un número sobre 65.536 px pasa de una vista entera y solo dice que la curva no se acerca al 90 %. Todo está en `resultados/v7_c1_pod.csv`, con a50, a90, las pendientes y cada prueba.
+
+**Los diagnósticos que pide el criterio 6:**
+- **Pendiente.** Es positiva y significativa en 13 de 14 curvas: los defectos grandes se detectan más. La excepción es Dinomaly en la roja, que pierde solo 4 malas y da p = 0,082 con la prueba bilateral fijada en la precisión 3. Con una prueba de un solo lado habría dado 0,041; se informa como «sin curva POD», tal como quedó escrito antes de correr.
+- **Mezcla de tipos de defecto.** La prueba da p < 0,05 en las 14 curvas, de p < 0,0001 a p = 0,022, así que todas llevan la advertencia. El caso más claro son las **rayas de la amarillo-verde**: por su tamaño se esperaba que Dinomaly detectara 6 de 12 y detecta 1, y PatchCore detecta 0 de 12, cuando se esperaban 4,5. Los fragmentos, en cambio, se detectan un poco más de lo que predice su tamaño. En la roja, el grupo «otros» (abolladuras, contaminación y protuberancias, 5 malas) se pierde más de lo esperado. Es lo mismo que mostró la galería del P3.
+- **Área contra log(área).** El logaritmo ajusta igual o mejor. En la amarillo-verde, la deviance baja entre 7 y 25 puntos. En la roja, la diferencia va de −0,8 a 3,7 puntos, sin un ganador claro.
+- **Separación.** El tamaño no separa por completo las detectadas de las perdidas en ninguna curva, y ningún método detecta todas o ninguna. En la prueba de mezcla, algunos grupos quedan todos detectados o todos perdidos (columna `grupos_separados`).
+- **Sensibilidad de la cota.** Con el contorno conjunto, χ²₂(0,95), solo Dinomaly en la amarillo-verde sigue dentro del rango: 5.396 px, que asegura el 11 % de las malas.
+- **Lectura secundaria, con el área total de las 5 vistas.** En la roja ningún método llega al 90 %. En la amarillo-verde llegan Dinomaly (asegura el 8 %) y las dos clásicas (4 %).
+
+**Lo que no se esperaba.** El pre-registro esperaba una relación débil entre la clásica y el tamaño. Salió lo contrario: la clásica tiene las pendientes más fuertes (b1 ≈ 1,4–1,5, p < 0,00001). La parte exploratoria explica una parte: **la clásica mira solo la vista 0, y 21 de 74 malas de la roja y 20 de 72 de la amarillo-verde tienen el defecto en otras vistas.** De esas detecta 2 y 0. Así, cerca de la mitad de lo que pierde son defectos que no puede ver (`resultados/v7_c1_clasica_vista0.csv`). Dentro de la vista 0 detecta 34 de 53 y 26 de 52. Además, Dinomaly y WinCLIP pierden la mala más grande de la amarillo-verde, una compresión de 35.747 px: un defecto grande que no se ve.
+
+**Qué le dice esto a la guía (situación S2).** La curva POD sí se puede aplicar con 74 y 72 malas que tienen máscara: el handbook pide 60. Pero en MANTA responde «ningún método asegura los defectos de tamaño común». Y como el tamaño no explica solo qué se detecta, una planta necesitaría **una curva por tipo de defecto**, con unas 60 malas de cada tipo. Para la guía, eso significa que **S2 sirve cuando los defectos son de un solo mecanismo**, como las grietas para las que se escribió el handbook. Con defectos mezclados, primero hay que separarlos por tipo, y se vuelve a la falta de datos de S1.
+
 ## C3 · Umbral desde la curva POD (situación S2)
 Para cada método y tipo, se recorren como umbrales todos los puntajes observados en la prueba. En cada umbral se calcula el falso positivo con las 148 y 144 buenas de prueba (con su cota de Clopper-Pearson) y el a90/95 con el modelo de C1. El resultado es una curva de falso positivo contra a90/95, la que el MIL-HDBK-1823A usa para mover el umbral. En la curva se marcan dos puntos: el umbral conformal de e13 y el umbral más alto cuyo falso positivo observado no pasa del 5 %. **No se elige un umbral nuevo:** las buenas de prueba ya se miraron y la curva solo muestra el intercambio.
 
