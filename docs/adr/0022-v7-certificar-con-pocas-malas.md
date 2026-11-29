@@ -63,6 +63,8 @@ Se revisó en una sesión, solo con fichas, listados de archivos, nombres de arc
 
 **A5 es la única puerta que queda abierta, y no frena la rama B.** Si Camilo acepta las condiciones en Hugging Face y da el OK para bajar `realiadvariety_jsons.zip` (2,27 MB, solo etiquetas), se leen los conteos de `retaining_ring` y se aplica la misma regla. Si pasa, vuelve el embudo de la v6 para ese tipo, sabiendo que no es una golilla. **Si Camilo no lo hace antes del commit del pre-registro, A5 queda descartada** y la rama A, cerrada sin set.
 
+**A5 descartada (29 nov 2026, decisión de Camilo):** `retaining_ring` es un anillo de retención y no una golilla, así que no sirve para la pregunta del proyecto. **La rama A queda cerrada sin set.**
+
 ### Rama B · Catálogo de herramientas matemáticas (lista larga, después se descarta)
 Se hace como el embudo del [ADR 0019](0019-v6-metodo-de-seleccion.md): primero todo lo que podría servir y después un filtro con criterios fijos. Las fuentes y los números de esta tabla son de memoria y quedan **no verificados** hasta leerlos en la fuente primaria, como pide la [regla de justificación de valores](0020-regla-justificacion-de-valores.md).
 
@@ -124,7 +126,7 @@ Cada candidata se leyó en su fuente y se pasó por los 6 criterios. Cómo se le
 
 **Qué cambia en la rama C:** C1 pasa a ser B4 (con B3 como segunda lectura), C2 queda con B8 y B10, y **C3 deja de usar costos** y toma el umbral de la curva entre falso positivo y a90/95 de B4.
 
-**Siguiente paso: el pre-registro, pendiente.** Antes de correr la rama C, un commit tiene que fijar para cada finalista qué datos usa (los CSV de e13 y las máscaras de MANTA), cómo se mide el tamaño de un defecto (área de la máscara o su largo mayor, elegido antes de mirar), qué enlace se usa y cómo se diagnostica, si se juntan los tipos de defecto, los priors de B3, los p0, p1, α y β de B8, y qué resultado se esperaría para cada respuesta. Como D3.
+**Pre-registro: hecho en el [ADR 0023](0023-v7-preregistro-guia-por-datos.md)**, que además ordena la v7 como una guía según los datos que tenga una planta. Antes de correr la rama C, ese commit fija para cada finalista qué datos usa (los CSV de e13 y las máscaras de MANTA), cómo se mide el tamaño de un defecto (área de la máscara o su largo mayor, elegido antes de mirar), qué enlace se usa y cómo se diagnostica, si se juntan los tipos de defecto, los priors de B3, los p0, p1, α y β de B8, y qué resultado se esperaría para cada respuesta. Como D3.
 
 **De dónde salen los números nuevos** ([regla del ADR 0020](0020-regla-justificacion-de-valores.md)):
 
@@ -160,7 +162,7 @@ El README pasa a contar el problema real primero:
 - No se lanza el Dinomaly completo.
 
 ## Orden de trabajo
-1. **Rama A en una sesión**, con la regla de parada. A5 espera la aceptación de Camilo en Hugging Face. **Hecha el 29 nov 2026:** no apareció ningún set; A5 sigue abierta.
+1. **Rama A en una sesión**, con la regla de parada. A5 espera la aceptación de Camilo en Hugging Face. **Hecha el 29 nov 2026:** no apareció ningún set; A5 descartada (no es golilla).
 2. **Rama B:** verificar en la fuente cada herramienta que quede como candidata fuerte o candidata, y pasar la tabla por los 6 criterios. Quedan de 1 a 3 finalistas, con un commit. **Hecha el 29 nov 2026:** finalistas B4, B8 y B3 con B10.
 3. **Rama C:** pre-registro, después el cálculo en el Mac con los CSV que ya existen, con un commit por análisis.
 4. **Rama D:** el README nuevo, con sus figuras.

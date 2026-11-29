@@ -1,0 +1,95 @@
+# ADR 0023 · v7: qué herramienta usar según los datos que hay, y el pre-registro de la rama C
+
+**Estado:** aceptada al hacer este commit, que fija los análisis antes de correrlos (como D3 del [ADR 0021](0021-v6-datos-sin-fotos-propias.md)) · **Fecha:** 2026-11-29 · **Nivel:** N1 (método de la v7) · Viene del [ADR 0022](0022-v7-certificar-con-pocas-malas.md) · **Solo informa:** no cambia la corrida de e13 ni el criterio del [ADR 0017](0017-n0-v2-estado-del-arte.md)
+
+## Contexto: el problema sirve más allá de las golillas
+Las ramas A y B del ADR 0022 dejaron dos cosas claras. Primero, no hay un set público con 149 golillas malas de un tipo, y armar uno cuesta: hacen falta piezas malas de fábrica y alguien que las etiquete. Segundo, hay herramientas matemáticas que validan un inspector con menos datos, pero cada una sirve para una situación distinta.
+
+El 29 nov 2026 Camilo propuso convertir eso en el producto de la v7: **una guía que un ingeniero pueda llevar a cualquier planta.** La idea es poder decir «revisé todo y no hay un dataset completo; con los datos que sí tienes, esta es la herramienta que sirve, y esto es lo que te puede demostrar». La misma guía sirve para otras piezas, no solo para golillas.
+
+## La guía: qué datos tienes, qué herramienta usas y qué te demuestra
+
+```mermaid
+flowchart TD
+    Q["¿Qué datos de piezas malas tienes?"] --> S1{"¿149 malas o más de un tipo,<br/>nunca vistas por el inspector?"}
+    S1 -->|sí| T1["S1 · Cuenta de cero fallas<br/>y Clopper-Pearson"]
+    S1 -->|no| S2{"¿60 malas o más,<br/>con el tamaño de cada defecto?"}
+    S2 -->|sí| T2["S2 · Curva POD<br/>(MIL-HDBK-1823A)"]
+    S2 -->|no| S3{"¿Algunas malas,<br/>repartidas en varios sets o tipos?"}
+    S3 -->|sí| T3["S3 · Modelo jerárquico<br/>con assurance"]
+    S3 -->|no, solo buenas| T4["S4 · Umbral conformal<br/>y falso rechazo"]
+    T2 & T3 & T4 --> T5["S5 · Piloto en la línea<br/>con prueba secuencial (SPRT)"]
+```
+
+| Situación | Herramienta | Qué demuestra | Qué no demuestra | Dónde se prueba en este repo |
+|---|---|---|---|---|
+| **S1** · 149 malas o más de un tipo, nunca vistas | Cuenta de cero fallas e intervalo de Clopper-Pearson | Que el inspector pierde menos del 2 % de las malas, con 95 % de confianza (criterio «aceptable» del AIAG) | — | No hay set público. e13 ya calcula este intervalo; queda como la vara |
+| **S2** · 60 malas o más (40 si el inspector da un puntaje), con el tamaño de cada defecto | **Curva POD** (probabilidad de detección según el tamaño) | Desde qué tamaño detecta el 90 % con 95 % de confianza (a90/95), y dónde poner el umbral | Una tasa de no detección para todas las malas juntas | **C1 y C3**, con las 74 y 72 malas de MANTA y sus máscaras |
+| **S3** · Pocas malas, repartidas en varios sets o tipos parecidos | **Modelo bayesiano jerárquico** con «assurance» | Qué no detección esperar en un tipo nuevo y cuántas malas pediría su piloto | Nada, si los sets son muy distintos entre sí (el modelo lo muestra) | **C2b**, con MANTA (2 tipos), saksit, Edge Impulse y Washer Classifier |
+| **S4** · Solo buenas | Umbral conformal y medición del falso rechazo | Cuántas buenas bota, con confianza | La detección: sin malas no se puede | **D3** del [ADR 0021](0021-v6-datos-sin-fotos-propias.md), con las 1.498 y 1.488 buenas nuevas de MANTA |
+| **S5** · La línea ya funciona y se pueden juntar malas en producción | **Prueba secuencial de Wald (SPRT)** | Aceptar o rechazar con menos malas que una prueba de tamaño fijo con los mismos riesgos | Nada con menos de 95 malas sin pérdidas, si se exige 2 % | **C2a**, cálculo y repetición sobre las malas de MANTA |
+
+S5 sirve después de cualquiera de las otras: es cómo se junta, en la planta, la evidencia que falta.
+
+## Reglas para toda la rama C
+- **Solo informa.** Todos los datos ya se miraron en e13. Nada de esto cambia e13 ni el criterio del ADR 0017. Lo único que puede decidir es D3, que tiene su propio protocolo.
+- **Datos:** `resultados/e13_metodos_puntajes.csv` (MANTA: 74 y 72 malas, 148 y 144 buenas), `resultados/e13_informa.csv` (los sets que solo informan) y las máscaras de MANTA Tiny (`ground_truth/<defecto>/<pieza>.png`, una por pieza mala, de 1.280 × 256 px: 5 vistas de 256 × 256). Las buenas nuevas de D3 no se tocan.
+- **Métodos:** los 7 con puntajes en e13: `clasica_4`, `clasica_v3_6`, `patchcore_propio`, `patchcore`, `padim`, `dinomaly` y `winclip`. AnomalyDINO no tiene puntajes guardados.
+- **Detectada = retirada.** Una mala cuenta como detectada si e13 la retiró (`retira = True`) con su umbral conformal. No se recalibra ningún umbral. Solo C3 recorre otros umbrales, y lo informa como curva.
+- **Dónde corre:** en el Mac, en segundos, salvo leer el área de las máscaras, que están en norea (CPU, segundos). A este repo solo sube una tabla de áreas, sin imágenes.
+- **Un commit por análisis,** y el resultado se publica salga como salga.
+
+## C1 · Curva POD (situación S2)
+1. **Tamaño de cada defecto (a).** Es el **área de la máscara en la vista donde es más grande**, en píxeles de la imagen de 256 × 256. Se elige esta medida porque el puntaje de la pieza en la IA es el máximo de sus 5 vistas: el defecto se juzga donde más se ve. Se usa área y no largo porque las malas de MANTA son sobre todo fragmentos y manchas, no grietas. Como lectura secundaria se informa también el área total en las 5 vistas, sin cambiar la principal. Una máscara vacía en las 5 vistas se saca y se cuenta (no se espera ninguna).
+2. **Modelo.** Regresión logística de «detectada o no» sobre el logaritmo del área (enlace logit), por máxima verosimilitud, para cada método y cada tipo de golilla. Es el análisis «hit/miss» del MIL-HDBK-1823A, que dice que el logit suele ser el mejor enlace (apéndice G). Se informan a50, a90 y a90/95.
+3. **Cota del 95 %:** con el método de razón de verosimilitud, que el handbook prefiere para hit/miss porque da cotas más cercanas a su confianza nominal que el método de Wald.
+4. **Diagnósticos, para el criterio 6:**
+   - **Área contra log(área):** se ajusta también sobre el área sin logaritmo y se informa la diferencia de deviance. No cambia la lectura principal.
+   - **Mezcla de tipos de defecto:** una prueba de razón de verosimilitud agrega el grupo de defecto como factor (`fragmentation`, `stain`, `scratch`, `multi_anomalies` y «otros», que junta los tipos con menos de 9 malas). Si p < 0,05, la curva se informa como «mezcla de tipos de defecto», con una advertencia.
+   - **Sin relación con el tamaño:** si la pendiente no es positiva con p < 0,05, el método no detecta mejor los defectos grandes. Entonces no hay curva POD, y eso se informa como resultado.
+   - **Sin ajuste posible:** si el método detecta todas o ninguna, o si los datos se separan por completo, se informa así.
+5. **Lectura.** Si a90/95 queda sobre el defecto más grande observado, se informa «no alcanza el 90 % en el rango medido». Se compara a90/95 con la distribución de áreas de las malas de MANTA, para decir qué fracción de los defectos queda bajo el tamaño que el inspector asegura.
+
+**Qué se espera, escrito antes de correr.** Según la galería del P3, las malas que todos pierden son abolladuras de poco relieve y rayas finas. Si son de área chica, la pendiente debería ser positiva en los métodos de IA y a90/95 debería quedar en la cola alta de los defectos. En la clásica, que detecta 26 a 37 malas por tipo, se espera una relación débil con el tamaño. Si las perdidas no son las más chicas, la pendiente sale plana y la curva POD no sirve para este inspector. Eso también responde la pregunta de la guía, porque dice que su falla no depende del tamaño.
+
+## C3 · Umbral desde la curva POD (situación S2)
+Para cada método y tipo, se recorren como umbrales todos los puntajes observados en la prueba. En cada umbral se calcula el falso positivo con las 148 y 144 buenas de prueba (con su cota de Clopper-Pearson) y el a90/95 con el modelo de C1. El resultado es una curva de falso positivo contra a90/95, la que el MIL-HDBK-1823A usa para mover el umbral. En la curva se marcan dos puntos: el umbral conformal de e13 y el umbral más alto cuyo falso positivo observado no pasa del 5 %. **No se elige un umbral nuevo:** las buenas de prueba ya se miraron y la curva solo muestra el intercambio.
+
+**Qué se espera.** Bajar el umbral mejora a90/95 a costa de más falsos positivos. El umbral de e13 debería quedar cerca del punto del 5 %, porque fue calibrado para un 3 %.
+
+## C2a · Prueba secuencial (situación S5)
+1. **Plan:** p0 = 2 % y p1 = 5 % de no detección (límites «aceptable» y «marginal» del AIAG), con α = β = 5 %. Se calculan los límites de Wald, la curva de operación (probabilidad de aceptar según la no detección real) y el número promedio de malas, entre 0 y 10 %. Para revisar las aproximaciones de Wald se usan 100.000 pilotos simulados con semilla 0. Si no hay decisión a las 386 malas (el tamaño de la prueba fija con los mismos riesgos), se decide con la prueba fija.
+2. **Repetición sobre MANTA:** para cada método y tipo, las malas se ordenan por nombre de pieza, de menor a mayor, y se pasan una a una por el SPRT. Se informa la decisión y en qué mala se tomó, o «sin decisión» si se acaban las malas.
+
+**Qué se espera.** Con estos límites, **aceptar exige al menos 95 malas seguidas sin perder ninguna**, y MANTA tiene 74 y 72. Así que ningún método puede ser aceptado, solo rechazado. Rechazar exige 4 malas perdidas hasta la mala 27, 5 hasta la 57 y 6 hasta la 88 (límite de rechazo 3,108 + 0,0328 × n, con los valores de arriba). La clásica debería quedar rechazada en pocas malas. Dinomaly en la roja (4 perdidas de 74) puede terminar sin decisión.
+
+## C2b · Jerárquico con assurance (situación S3)
+1. **Sets que entran, fijados ahora:** los que tienen fotos reales de golillas, umbral conformal finito y al menos una mala: MANTA roja (74 malas), MANTA amarillo-verde (72), saksit (17), Edge Impulse (103) y Washer Classifier (3). **Quedan fuera** Kaggle, porque son dibujos, y renuka-p, porque su umbral es infinito: con tan pocas buenas no retira nada, y eso no mide al detector.
+2. **Modelo, por método:** las perdidas de cada set siguen una binomial con su propia tasa, y las tasas de los sets salen de una misma Beta(α, β). Es el modelo de la sección 5.3 de BDA3, el del ejemplo de las ratas, con su prior p(α, β) ∝ (α + β)^(−5/2) (ecuación 5.9). La posterior de (α, β) se calcula en una grilla sobre (log(α/β), log(α + β)), con el jacobiano de la ecuación 5.10, igual que en el libro. No hace falta MCMC. La grilla va de −8 a 4 y de −3 a 10. **Control:** si más del 1 % de la masa queda en los bordes de la grilla, la posterior no se concentra, y se informa «con 5 sets el modelo no aprende la población».
+3. **Chequeo predictivo** (sección 6.3 de BDA3): para cada set se simulan 4.000 réplicas de sus perdidas desde la posterior, con semilla 0. Si las observadas quedan bajo el percentil 2,5 o sobre el 97,5, el modelo no calza con ese set, y se informa.
+4. **Tipo nuevo:** se calcula la distribución predictiva de la tasa de un set nuevo, θ, y la probabilidad de que sea menor al 2 %.
+5. **Assurance del piloto:** para n = 10, 20, … 500 malas de un tipo nuevo se simula el piloto: se saca θ de la predictiva, las perdidas de una binomial y la posterior de θ con lo visto. El piloto **sale bien** si esa posterior da P(θ < 2 %) ≥ 95 %. La assurance de n es la fracción de pilotos que salen bien, con 4.000 simulaciones por n y semilla 0. Se informa la curva y el primer n donde pasa el 50 % y el 80 %, o «no se alcanza».
+
+**Qué se espera.** En e13 los métodos pierden entre el 5 % y más de la mitad de las malas en MANTA, y saksit y Edge Impulse dan otras tasas. Se espera una población ancha, con la tasa de un tipo nuevo probablemente sobre el 2 %. En ese caso la assurance no llega al 80 % con ningún n: **la hipótesis principal de la v7 falla para estos métodos**, y la lectura para una planta es «no gastes en un piloto hasta mejorar el detector». La hipótesis se cumple solo si algún método muestra tasas bajas y parecidas entre sets. Las dos respuestas se publican.
+
+## Lo que no se hace
+- Recalibrar umbrales de e13, elegir un método con estos resultados o cambiar el criterio del ADR 0017.
+- Tocar las buenas nuevas de D3 o bajar datos nuevos.
+- Usar Kaggle (dibujos) como si fueran golillas reales.
+- Subir imágenes o máscaras al repo: solo la tabla de áreas.
+
+## De dónde salen los números ([regla del ADR 0020](0020-regla-justificacion-de-valores.md))
+| Valor | De dónde sale | Tipo de fuente |
+|---|---|---|
+| 60 malas para hit/miss y 40 con puntaje | MIL-HDBK-1823A, 4.5.2.2 b | Nivel 2: guía del Departamento de Defensa de EE. UU. |
+| Enlace logit, cota por razón de verosimilitud | MIL-HDBK-1823A, apéndice G y definiciones | Nivel 2 |
+| p0 = 2 %, p1 = 5 % | Límites «aceptable» y «marginal» del AIAG MSA ([ADR 0017](0017-n0-v2-estado-del-arte.md)) | Secundaria del nivel 1 |
+| α = β = 5 % | La confianza del 95 % que usa todo el repo | Nivel 3 |
+| 95, 386 malas; rechazo con 4, 5 y 6 perdidas | Límites de Wald y binomial exacta (`scripts/v7_tamanos_muestra.py` y cálculo de los límites) | Nivel 3: cálculo mostrado |
+| Prior (α + β)^(−5/2), grilla en (log(α/β), log(α + β)) | BDA3, sección 5.3, ecuaciones 5.9 y 5.10 | Nivel 2: libro de referencia |
+| Rango de la grilla y control del 1 % en los bordes | Elegidos para que la grilla cubra de sobra; el control dice si no alcanza | Nivel 3 |
+| 4.000 réplicas y simulaciones, semilla 0 | Error de Monte Carlo de una proporción bajo 0,8 puntos (√(0,25/4.000)) | Nivel 3 |
+| Assurance de 50 % y 80 % | Puntos de lectura, no criterios: el 80 % es la potencia usual en el diseño de ensayos (convención, sin fuente leída) | Sin justificación fuerte; solo se informa |
+| Grupo «otros» bajo 9 malas | Los 4 tipos con 9 malas o más en alguna golilla de MANTA | Nivel 3 |
+
+Volver al [árbol](../arbol.md).
