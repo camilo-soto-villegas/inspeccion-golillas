@@ -1,0 +1,15 @@
+conjunto,metodo,malas,perdidas,decision,en_mala,perdidas_al_decidir
+manta_red_washer,clasica_4,74,38,rechaza,22.0,4
+manta_red_washer,clasica_v3_6,74,37,rechaza,31.0,5
+manta_red_washer,patchcore_propio,74,20,rechaza,32.0,5
+manta_red_washer,patchcore,74,11,rechaza,54.0,5
+manta_red_washer,padim,74,27,rechaza,31.0,5
+manta_red_washer,dinomaly,74,4,sin decisión,,4
+manta_red_washer,winclip,74,22,rechaza,32.0,5
+manta_yellow_green_washer,clasica_4,72,46,rechaza,13.0,4
+manta_yellow_green_washer,clasica_v3_6,72,45,rechaza,23.0,4
+manta_yellow_green_washer,patchcore_propio,72,28,rechaza,16.0,4
+manta_yellow_green_washer,patchcore,72,29,rechaza,10.0,4
+manta_yellow_green_washer,padim,72,41,rechaza,9.0,4
+manta_yellow_green_washer,dinomaly,72,18,rechaza,37.0,5
+manta_yellow_green_washer,winclip,72,23,rechaza,16.0,4

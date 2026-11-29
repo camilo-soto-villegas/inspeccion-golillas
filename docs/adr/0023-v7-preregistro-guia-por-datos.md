@@ -133,6 +133,33 @@ Cada umbral está en `resultados/v7_c3_umbral.csv`, con el intervalo de Clopper-
 
 **Qué se espera.** Con estos límites, **aceptar exige al menos 95 malas seguidas sin perder ninguna**, y MANTA tiene 74 y 72. Así que ningún método puede ser aceptado, solo rechazado. Rechazar exige 4 malas perdidas hasta la mala 27, 5 hasta la 57 y 6 hasta la 88 (límite de rechazo 3,108 + 0,0328 × n, con los valores de arriba). La clásica debería quedar rechazada en pocas malas. Dinomaly en la roja (4 perdidas de 74) puede terminar sin decisión.
 
+### C2a · Resultado (29 nov 2026, 7,6 s en norea)
+**El SPRT rechaza 13 de los 14 inspectores entre la mala 9 y la 54, y deja a Dinomaly roja sin decisión.** e13 necesitó las 74 o 72 malas para llamarlos «inaceptables». El piloto secuencial habría llegado a la misma respuesta revisando entre el 12 % y el 73 % de esas malas.
+
+![Prueba secuencial de Wald: el plan y la repetición sobre MANTA](../figuras/v7_c2a_sprt.png)
+
+**El plan, revisado con 100.000 pilotos por punto** (`resultados/v7_c2a_plan.csv`):
+- **Las aproximaciones de Wald calzan en los extremos, pero el corte a las 386 malas pesa en el medio.** A un inspector con 2 % de no detección lo acepta el 94,1 % de las veces, no el 95 %. A uno con 5 % lo acepta el 6,8 %, no el 5 %. **Los riesgos reales son 5,9 % y 6,8 %, sobre el 5 % nominal.** Pasa porque el 11,6 % de los pilotos con 2 % llega a la mala 386 sin decidir, y el 30 % si la no detección es 3 %. Ahí decide la prueba fija, que tiene sus propios errores.
+- **Malas que revisa en promedio:** 209 si el inspector tiene 2 % y 170 si tiene 5 %. Contra 386 de la prueba fija, son 46 % y 56 % menos. El peor caso es una no detección de 3 %, justo entre los dos límites: 255 malas en promedio (Wald decía 305, porque ignora el corte). Un inspector perfecto se acepta en exactamente 95 malas.
+
+**La repetición sobre MANTA** (`resultados/v7_c2a_manta.csv`), con las malas en orden de nombre:
+
+| Método | Roja: decide en la mala | Amarillo-verde: decide en la mala |
+|---|---|---|
+| `clasica_4` | rechaza en la 22 | rechaza en la 13 |
+| `clasica_v3_6` | rechaza en la 31 | rechaza en la 23 |
+| `patchcore_propio` | rechaza en la 32 | rechaza en la 16 |
+| `patchcore` | rechaza en la 54 | rechaza en la 10 |
+| `padim` | rechaza en la 31 | rechaza en la 9 |
+| `dinomaly` | **sin decisión** (4 perdidas de 74) | rechaza en la 37 |
+| `winclip` | rechaza en la 32 | rechaza en la 16 |
+
+Todos los rechazos llegan con 4 o 5 malas perdidas, justo donde los pone el límite. A Dinomaly roja le faltarían 143 malas más, seguidas y sin pérdidas, para ser aceptado.
+
+**Contra lo esperado.** Se cumplió lo central: ningún método se puede aceptar con MANTA, y Dinomaly roja termina sin decisión. Se esperaba que la clásica fuera la más rápida en ser rechazada, y no lo fue. En la amarillo-verde, PaDiM (mala 9) y PatchCore (mala 10) se rechazan antes que la clásica (13 y 23). Depende de qué malas aparecen primero en el orden por nombre, y no de cuántas pierde en total.
+
+**Qué le dice esto a la guía (situación S5).** El piloto secuencial sirve para **descartar rápido un inspector malo**: aquí bastaron de 9 a 54 malas. Aceptar uno bueno, en cambio, sigue pidiendo muchas malas: al menos 95 sin pérdidas, y unas 209 en promedio si su no detección es justo 2 %. Si la planta necesita que los dos riesgos queden en 5 % de verdad, el corte a las 386 malas no alcanza. Habría que ajustar los límites y volver a simular el plan antes de usarlo; aquí no se probó cuánto (**no verificado**).
+
 ## C2b · Jerárquico con assurance (situación S3)
 1. **Sets que entran, fijados ahora:** los que tienen fotos reales de golillas, umbral conformal finito y al menos una mala: MANTA roja (74 malas), MANTA amarillo-verde (72), saksit (17), Edge Impulse (103) y Washer Classifier (3). **Quedan fuera** Kaggle, porque son dibujos, y renuka-p, porque su umbral es infinito: con tan pocas buenas no retira nada, y eso no mide al detector.
 2. **Modelo, por método:** las perdidas de cada set siguen una binomial con su propia tasa, y las tasas de los sets salen de una misma Beta(α, β). Es el modelo de la sección 5.3 de BDA3, el del ejemplo de las ratas, con su prior p(α, β) ∝ (α + β)^(−5/2) (ecuación 5.9). La posterior de (α, β) se calcula en una grilla sobre (log(α/β), log(α + β)), con el jacobiano de la ecuación 5.10, igual que en el libro. No hace falta MCMC. La grilla va de −8 a 4 y de −3 a 10. **Control:** si más del 1 % de la masa queda en los bordes de la grilla, la posterior no se concentra, y se informa «con 5 sets el modelo no aprende la población».

@@ -122,7 +122,7 @@ def figura(plan: pd.DataFrame, manta: pd.DataFrame, pun: pd.DataFrame) -> None:
         "axes.titlelocation": "left", "axes.labelcolor": pod.TINTA2, "xtick.color": pod.TINTA2,
         "ytick.color": pod.TINTA2, "text.color": pod.TINTA, "savefig.dpi": 150, "savefig.bbox": "tight",
     })
-    fig, axs = plt.subplots(1, 4, figsize=(17, 4.6))
+    fig, axs = plt.subplots(1, 4, figsize=(18, 5), gridspec_kw=dict(width_ratios=[1, 1, 1.15, 1.2]))
     x = 100 * plan.p
     axs[0].plot(x, plan.acepta_wald, color=pod.AZUL, lw=1.6, label="Wald (1945)")
     axs[0].plot(x, plan.acepta_sim, "o", color=pod.NARANJA, ms=4, label="100.000 pilotos simulados")
@@ -138,26 +138,48 @@ def figura(plan: pd.DataFrame, manta: pd.DataFrame, pun: pd.DataFrame) -> None:
         ax.set_xlabel("no detección real del inspector (%)")
         ax.legend(frameon=False, fontsize=8)
     n = np.arange(0, 101)
-    for ax, conjunto in zip(axs[2:], pod.CONJUNTOS):
-        ax.fill_between(n, limite_rechazo(n), 40, color=pod.GRILLA, alpha=0.7, lw=0)
-        ax.plot(n, limite_rechazo(n), color=pod.TINTA2, lw=1)
-        ax.plot(n, limite_acepta(n), color=pod.TINTA2, lw=1, ls="--")
-        ax.text(2, 37, "rechaza", fontsize=8, color=pod.TINTA2, va="top")
-        ax.text(98, limite_acepta(98) + 0.4, "acepta (desde la mala 95)", fontsize=8, color=pod.TINTA2, ha="right")
+    ax = axs[2]
+    ax.fill_between(n, limite_rechazo(n), 10, color=pod.GRILLA, alpha=0.7, lw=0)
+    ax.plot(n, limite_rechazo(n), color=pod.TINTA2, lw=1)
+    ax.plot(n, np.maximum(limite_acepta(n), -1), color=pod.TINTA2, lw=1, ls="--")
+    ax.text(3, 9.5, "zona de rechazo", fontsize=8, color=pod.TINTA2, va="top")
+    ax.text(97, 0.25, "acepta desde la mala 95,\nsi no perdió ninguna", fontsize=8, color=pod.TINTA2, ha="right")
+    for conjunto, ls in zip(pod.CONJUNTOS, ("-", "--")):
         for metodo in pod.METODOS:
-            s = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
-            d = np.r_[0, np.cumsum(~s.retira.to_numpy(bool))]
-            color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
-            ax.step(np.arange(len(d)), d, where="post", color=color, lw=1.1, alpha=0.9)
+            s_ = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
+            d = np.r_[0, np.cumsum(~s_.retira.to_numpy(bool))]
             r = manta[(manta.conjunto == conjunto) & (manta.metodo == metodo)].iloc[0]
+            fin_ = int(r.en_mala) if r.decision != "sin decisión" else len(d) - 1
+            color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
+            ax.step(np.arange(fin_ + 1), d[: fin_ + 1], where="post", color=color, lw=1, ls=ls, alpha=0.85)
+            ax.plot(fin_, d[fin_], "o" if r.decision == "rechaza" else "s", color=color, ms=4,
+                    mfc=color if r.decision == "rechaza" else "none")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 10)
+    ax.set_xlabel("malas revisadas, en orden de nombre")
+    ax.set_ylabel("malas perdidas (acumuladas)")
+    ax.set_title("Repetición sobre MANTA (llena: roja; discontinua: amarillo-verde)", fontsize=10)
+    ax = axs[3]
+    etiquetas, y = [], 0
+    for conjunto, corto in zip(pod.CONJUNTOS, ("roja", "a-v")):
+        for metodo in pod.METODOS:
+            r = manta[(manta.conjunto == conjunto) & (manta.metodo == metodo)].iloc[0]
+            color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
             if r.decision == "rechaza":
-                ax.plot(r.en_mala, d[int(r.en_mala)], "o", color=color, ms=4)
-            ax.text(len(d) - 1 + 1, d[-1], metodo, fontsize=7, color=color, va="center")
-        ax.set_xlim(0, 100)
-        ax.set_ylim(0, 40)
-        ax.set_xlabel("malas revisadas, en orden de nombre")
-        ax.set_ylabel("malas perdidas (acumuladas)")
-        ax.set_title(f"{pod.CONJUNTOS[conjunto]}: azul IA, naranja clásica")
+                ax.barh(y, r.en_mala, color=color, height=0.7)
+                ax.text(r.en_mala + 1, y, f"rechaza ({int(r.perdidas_al_decidir)} perdidas)", va="center", fontsize=7,
+                        color=pod.TINTA2)
+            else:
+                ax.barh(y, r.malas, color="none", edgecolor=color, height=0.7, hatch="//")
+                ax.text(r.malas + 1, y, f"sin decisión ({int(r.perdidas)} perdidas)", va="center", fontsize=7,
+                        color=pod.TINTA2)
+            etiquetas.append(f"{metodo} · {corto}")
+            y -= 1
+        y -= 0.6
+    ax.set_yticks([0, -1, -2, -3, -4, -5, -6, -7.6, -8.6, -9.6, -10.6, -11.6, -12.6, -13.6], etiquetas, fontsize=8)
+    ax.set_xlim(0, 125)
+    ax.set_xlabel("mala en la que decide")
+    ax.set_title("Dónde decide el SPRT con cada método", fontsize=10)
     fig.suptitle("C2a · Prueba secuencial de Wald para el piloto: no detección 2 % (acepta) contra 5 % (rechaza), "
                  "α = β = 5 %. Con MANTA solo se puede rechazar: aceptar pide 95 malas sin pérdidas",
                  x=0.01, ha="left", fontsize=10)
