@@ -96,6 +96,46 @@ Se hace como el embudo del [ADR 0019](0019-v6-metodo-de-seleccion.md): primero t
 
 **Hipótesis principal, que puede fallar:** con B3 y B10, un tipo de golilla nuevo necesitaría bastante menos que 149 malas en el piloto. Esto falla si los sets son muy distintos entre sí, porque entonces el prior sale ancho y no ahorra piezas. Ese resultado también se publica.
 
+#### Filtro de la rama B (29 nov 2026): tres finalistas
+Cada candidata se leyó en su fuente y se pasó por los 6 criterios. Cómo se leyó: el MIL-HDBK-1823A completo (171 páginas) desde la copia de statistical-engineering.com guardada en Internet Archive, porque el sitio original está suspendido y EverySpec no entrega el PDF; el índice y el capítulo 5 de BDA3 en el PDF de los autores; los registros de Crossref; la página de IJCAI; los resúmenes de arXiv; y, para el AIAG, que es pagado, la página de Minitab que resume el manual (**fuente secundaria**). iso.org bloqueó la lectura con una verificación anti-bots, que no se saltó.
+
+| # | Herramienta | Lo que dice la fuente leída | Criterios que no cumple | Veredicto |
+|---|---|---|---|---|
+| B1 | Cero fallas y Clopper-Pearson | Clopper y Pearson, *Biometrika* 26(4):404–413, 1934 (Crossref) | — | **Línea base:** se queda para comparar |
+| B2 | Beta-binomial con un solo grupo | Es B3 con un solo grupo | 3: no responde nada que B1 no responda | Queda dentro de B3 |
+| B3 | **Jerárquico bayesiano** | BDA3 (Gelman y otros, 3.ª ed., 2013): el capítulo 5 trata los modelos jerárquicos y la sección 5.1 usa justo este caso: la tasa de tumores en 71 grupos de ratas (70 históricos y uno actual), con una población Beta (tabla 5.1); la 5.3 hace el análisis completo del modelo conjugado; el chequeo predictivo posterior está en la 6.3 y el Monte Carlo hamiltoniano en la 12.4. NUTS: Hoffman y Gelman, *JMLR* 15:1593–1623, 2014 | Ninguno. El 6 se cumple con el chequeo predictivo de la 6.3 | **Finalista**, junto con B10 |
+| B4 | **Curva POD** | MIL-HDBK-1823A, 7 abr 2009, «Distribution A», aprobado para uso público. Dice que es **solo una guía y no un requisito** citable. Modela la detección con un modelo lineal generalizado con enlace logit o probit sobre el tamaño o su logaritmo (G.4.1). a90/95 es la cota del 95 % sobre a90, el tamaño que se detecta el 90 % de las veces. **Pide al menos 60 sitios con defecto si el sistema solo dice sí o no, y al menos 40 si da una respuesta numérica** («â»), y con 120 el resultado mejora bastante (4.5.2.2 b). Pide además 3 veces más sitios sin defecto que con defecto (4.5.2.2 c), y que el falso positivo se mida con suficientes oportunidades: 100 para demostrar menos del 1 % (4.5.4) | Ninguno. El 6 se cumple con los diagnósticos del apéndice G | **Finalista** |
+| B5 | Método analítico del AIAG | Según Minitab (secundaria): al menos 8 piezas con un valor de referencia conocido, repartidas de forma pareja, **cada una medida 20 veces** | 1 y 5: medir 20 veces la misma pieza exige volver a fotografiarla, y las fotos propias quedan fuera. Con una foto fija, el inspector da siempre la misma respuesta | **Descarte.** Su idea, la curva de desempeño según el tamaño, es la misma de B4. Sus criterios de 2 % y 5 % siguen siendo la vara |
+| B6 | Valores extremos | Coles (2001), Springer, capítulo 4, «Threshold Models», pp. 74–91 (Crossref) | 3 y 6: un falso rechazo del 5 % no está en la cola extrema. El umbral conformal ya lo cubre con 33 buenas que calibran, y D3 lo mide con 1.498. Donde serviría (renuka-p, con 4 o 5 buenas) no hay datos para ajustar la cola ni para ponerla a prueba | **Descarte** |
+| B7 | Control de riesgo conformal y «Learn then Test» | Angelopoulos y otros, arXiv 2110.01052 (2021) y 2208.02814 (2022) | 1: para controlar la no detección hay que calibrar con malas, y se vuelve a la cuenta de B1. Esto se deduce del resumen, que habla de la tasa de falsos negativos (el cuerpo de los papers **no se leyó**) | **Descarte.** El α conformal de las buenas ya está en uso |
+| B8 | **SPRT** | Wald, *Ann. Math. Statist.* 16(2):117–186, 1945; Wald y Wolfowitz, «Optimum character of the sequential probability ratio test», 19(3):326–339, 1948 (Crossref; solo se leyó el registro, no la demostración) | Ninguno | **Finalista** |
+| B9 | ISO 2859-1 y curvas OC | iso.org no se pudo leer: el título y la vigencia quedan **no verificados** aquí. En Chile es la NCh44:2007 ([ADR 0017](0017-n0-v2-estado-del-arte.md)) | 3: acepta lotes por muestreo, no un inspector | **Descarte.** Queda para el relato de planta del README |
+| B10 | «Assurance» | O'Hagan y Stevens, *Medical Decision Making* 21(3):219–230, 2001; O'Hagan, Stevens y Campbell, *Pharmaceutical Statistics* 4(3):187–201, 2005 (Crossref). La definición exacta no se leyó en el texto (**no verificada**) | Ninguno, si va con B3 | **Finalista**, dentro de B3 |
+| B11 | Decisión con costos | Elkan, «The Foundations of Cost-Sensitive Learning», IJCAI-01, pp. 973–977 (ijcai.org) | 6: los costos y la proporción de malas en la planta no están en los datos y no se pueden poner a prueba. Además, necesita la probabilidad de que una pieza sea mala dado su puntaje, y para estimarla hacen falta malas | **Descarte.** La pregunta del umbral pasa a B4 (ver abajo) |
+| B12 | Bootstrap | No se leyó: se descarta por los criterios | 3 y 6: con cero fallas el bootstrap da un intervalo de ancho cero | Descarte |
+| B13 | Defectos sintéticos | No se leyó | 1 | Descarte para decidir (ya era la opción B del ADR 0021) |
+| B14 | Adaptación de dominio | No se leyó | 6: con tan pocas malas no se puede probar su supuesto | Descarte |
+| B15 | Bandidos | No se leyó | 3: no hay piezas que lleguen en secuencia | Descarte |
+
+**Las tres finalistas y la pregunta de planta que responde cada una:**
+1. **B4, curva POD (MIL-HDBK-1823A).** Responde «¿acepto el inspector, y para qué tamaño de defecto?». Es la que mejor calza con los datos que ya hay. **MANTA trae 74 y 72 malas por tipo, más que el mínimo del handbook** (60 para sí o no, 40 para respuesta numérica), y cada mala tiene su máscara, de donde sale el tamaño. El puntaje de anomalía de cada método es justo la respuesta numérica «â». Por eso, la pregunta que no se podía cerrar con la cuenta de 149 («¿el inspector pierde menos del 2 % de las malas?») se cambia por una que sí se puede cerrar con lo que hay: «¿desde qué tamaño detecta el 90 % con 95 % de confianza?». También responde «¿dónde pongo el umbral?» sin inventar costos, porque el handbook analiza cómo cambian juntos el falso positivo y el a90/95 al mover el umbral. **Límites:** el handbook nació para grietas, que se miden con un solo tamaño. MANTA mezcla 7 u 8 tipos de defecto por golilla, con unas 10 malas por tipo, así que juntarlos es un supuesto que hay que poner a prueba. Las 148 y 144 buenas de prueba no llegan al triple de las malas (222 y 216), pero las buenas nuevas de D3 sí.
+2. **B8, SPRT (Wald).** Responde «¿cuántas malas reviso en el piloto antes de decidir?». Se revisan de a una y se para apenas la evidencia alcanza. Cálculo propio (`scripts/v7_tamanos_muestra.py`): para aceptar con no detección de 2 % y rechazar con 5 %, con 5 % de riesgo para cada lado, una prueba de tamaño fijo pide **386 malas**, y el SPRT revisa **218 en promedio si el inspector es bueno y 163 si es malo**, entre 44 % y 58 % menos. **No baja de 149:** la cuenta de cero fallas responde otra pregunta, porque solo aprueba si no se pierde ninguna mala. A un inspector que pierde el 1 % lo aprueba solo el 22 % de las veces (0,99^149). Que el SPRT ahorra piezas frente a la prueba fija con los mismos riesgos sí se cumple.
+3. **B3 con B10, jerárquico bayesiano con «assurance».** Responde «¿cuántas malas de un tipo de golilla nuevo necesito, sabiendo cómo le fue al inspector con otros tipos?». Es la hipótesis principal de la v7, y puede fallar si los sets son muy distintos entre sí.
+
+**Qué cambia en la rama C:** C1 pasa a ser B4 (con B3 como segunda lectura), C2 queda con B8 y B10, y **C3 deja de usar costos** y toma el umbral de la curva entre falso positivo y a90/95 de B4.
+
+**Siguiente paso: el pre-registro, pendiente.** Antes de correr la rama C, un commit tiene que fijar para cada finalista qué datos usa (los CSV de e13 y las máscaras de MANTA), cómo se mide el tamaño de un defecto (área de la máscara o su largo mayor, elegido antes de mirar), qué enlace se usa y cómo se diagnostica, si se juntan los tipos de defecto, los priors de B3, los p0, p1, α y β de B8, y qué resultado se esperaría para cada respuesta. Como D3.
+
+**De dónde salen los números nuevos** ([regla del ADR 0020](0020-regla-justificacion-de-valores.md)):
+
+| Valor | De dónde sale | Tipo de fuente |
+|---|---|---|
+| 60 sitios con defecto (sí o no), 40 (respuesta numérica), 120 para mejor precisión | MIL-HDBK-1823A, 4.5.2.2 b | Nivel 2: guía del Departamento de Defensa de EE. UU., «solo guía» |
+| 3 veces más sitios sin defecto | MIL-HDBK-1823A, 4.5.2.2 c | Nivel 2 |
+| 100 oportunidades para demostrar un falso positivo menor al 1 % | MIL-HDBK-1823A, 4.5.4 | Nivel 2 |
+| 8 piezas medidas 20 veces | AIAG MSA, 4.ª ed., según Minitab | Secundaria del nivel 1 |
+| 386, 218 y 163 malas | `scripts/v7_tamanos_muestra.py`: binomial exacta para la prueba fija y aproximaciones de Wald para el SPRT | Nivel 3: cálculo mostrado |
+
 ### Rama C · Aplicar a los puntajes que ya existen
 Todo se calcula sobre puntajes que e13 ya guardó (`resultados/e13_metodos_puntajes.csv`, `e13_informa_puntajes.csv`, `e13_metodos_por_defecto.csv`) y las máscaras de MANTA. No hace falta GPU. Como esos puntajes ya se miraron, **la rama C informa y no decide**: muestra el método y lo que costaría aplicarlo en una planta. Lo único que podría decidir es el falso rechazo con las buenas nuevas, que ya tiene su protocolo D3.
 
@@ -120,7 +160,7 @@ El README pasa a contar el problema real primero:
 - No se lanza el Dinomaly completo.
 
 ## Orden de trabajo
-1. **Rama A en una sesión**, con la regla de parada. A5 espera la aceptación de Camilo en Hugging Face.
-2. **Rama B:** verificar en la fuente cada herramienta que quede como candidata fuerte o candidata, y pasar la tabla por los 6 criterios. Quedan de 1 a 3 finalistas, con un commit.
+1. **Rama A en una sesión**, con la regla de parada. A5 espera la aceptación de Camilo en Hugging Face. **Hecha el 29 nov 2026:** no apareció ningún set; A5 sigue abierta.
+2. **Rama B:** verificar en la fuente cada herramienta que quede como candidata fuerte o candidata, y pasar la tabla por los 6 criterios. Quedan de 1 a 3 finalistas, con un commit. **Hecha el 29 nov 2026:** finalistas B4, B8 y B3 con B10.
 3. **Rama C:** pre-registro, después el cálculo en el Mac con los CSV que ya existen, con un commit por análisis.
 4. **Rama D:** el README nuevo, con sus figuras.
