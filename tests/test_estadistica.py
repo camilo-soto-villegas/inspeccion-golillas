@@ -63,3 +63,55 @@ def test_casos_borde():
     assert cota_superior(5, 5) == 1.0 and np.isnan(cota_superior(0, 0))
     with pytest.raises(ValueError):
         plan(0.03, 0.02)
+
+
+# ---------------------------------------------------------------- SPRT exacto (#3)
+def _simular(s, p, pilotos=20_000, semilla=0):
+    rng = np.random.default_rng(semilla)
+    zp, zd = np.log(s.p1 / s.p0), np.log((1 - s.p1) / (1 - s.p0))
+    llr, perdidas = np.zeros(pilotos), np.zeros(pilotos, int)
+    abiertos, acepta, n_dec = np.ones(pilotos, bool), np.zeros(pilotos, bool), np.full(pilotos, s.n_max)
+    for n in range(1, s.n_max + 1):
+        x = rng.random(pilotos) < p
+        llr += np.where(x, zp, zd)
+        perdidas += x
+        r, a = abiertos & (llr >= s.a), abiertos & (llr <= s.b)
+        acepta |= a
+        n_dec[r | a] = n
+        abiertos &= ~(r | a)
+    acepta[abiertos] = perdidas[abiertos] <= s.c_max
+    return acepta.mean(), n_dec.mean(), n_dec.std()
+
+
+def test_sprt_exacto_contra_la_simulacion():
+    from golillas.estadistica import SPRT
+
+    s = SPRT.wald(0.02, 0.05)
+    for p in (0.0, 0.02, 0.035, 0.05):
+        acepta, n_med, n_sd = _simular(s, p)
+        e_acepta, e_n, _ = s.exacto(p)
+        assert abs(e_acepta - acepta) <= 4 * np.sqrt(max(acepta * (1 - acepta), 1e-6) / 20_000) + 1e-9, p
+        assert abs(e_n - n_med) <= 4 * n_sd / np.sqrt(20_000) + 1e-9, p
+
+
+def test_el_sprt_de_la_v7_no_cumple_sus_riesgos_y_calibrado_si():
+    from golillas.estadistica import SPRT, calibrar_sprt
+
+    s = SPRT.wald(0.02, 0.05)
+    assert (s.n_max, s.c_max) == (386, 12)
+    al, be = s.riesgos()
+    assert al == pytest.approx(0.0581, abs=5e-4) and be == pytest.approx(0.0677, abs=5e-4)
+    c = calibrar_sprt(0.02, 0.05)
+    al, be = c.riesgos()
+    assert al <= 0.05 and be <= 0.05
+    assert c.a >= s.a and c.b <= s.b
+    assert c.exacto(0.02)[1] < 386 and c.exacto(0.05)[1] < 386  # igual revisa menos que la prueba fija
+
+
+def test_con_limites_muy_abiertos_el_sprt_es_la_prueba_fija():
+    from golillas.estadistica import SPRT
+
+    s = SPRT(0.02, 0.05, 1e9, -1e9, 386, 12)
+    for p in (0.01, 0.02, 0.05):
+        assert s.exacto(p)[0] == pytest.approx(p_aceptar(386, 12, p), abs=1e-12)
+        assert s.exacto(p)[1] == pytest.approx(386)

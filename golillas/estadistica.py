@@ -11,6 +11,8 @@ del cliente (aceptar un inspector que pierde p_req o más) queda en 5 % o menos.
 - `p_aceptar`: la curva OC, la probabilidad de que un inspector con no detección p pase el plan.
 - `plan`: el (n, c) más chico que cumple a la vez el riesgo del cliente en p_req y el del
   fabricante en p_bueno (#6).
+- `SPRT` y `calibrar_sprt`: la prueba secuencial truncada con sus riesgos exactos, y límites que los
+  dejan en lo nominal (#3).
 
 Supone piezas independientes con la misma tasa de no detección: lo mismo que la binomial del resto
 del repo.
@@ -21,6 +23,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+import numpy as np
 from scipy.stats import beta as _beta
 from scipy.stats import binom
 
@@ -92,3 +95,88 @@ def plan(p_bueno: float, p_req: float, alfa: float = 0.05, beta: float = 0.05, n
         if c >= 0 and binom.cdf(c, n, p_bueno) >= 1 - alfa:
             return Plan(n, c)
     raise ValueError(f"no hay plan con n ≤ {n_max}")
+
+
+# ---------------------------------------------------------------- SPRT truncado, exacto (#3)
+@dataclass(frozen=True)
+class SPRT:
+    """Prueba secuencial de Wald para la no detección, truncada.
+
+    Cada mala perdida suma log(p1/p0) y cada detectada suma log((1 − p1)/(1 − p0)). Se rechaza el
+    inspector si la suma llega a `a` y se acepta si baja a `b`. Si a las `n_max` malas no hay
+    decisión, se acepta con `c_max` perdidas o menos (la prueba fija). Con los límites de Wald,
+    a = log((1 − β)/α) y b = log(β/(1 − α)), los riesgos reales no quedan en α y β.
+    """
+
+    p0: float
+    p1: float
+    a: float
+    b: float
+    n_max: int
+    c_max: int
+
+    @classmethod
+    def wald(cls, p0, p1, alfa=0.05, beta=0.05, n_max=None, c_max=None) -> SPRT:
+        """Límites de Wald (1945); sin truncamiento dado, el de la prueba fija `plan(p0, p1)`."""
+        if n_max is None:
+            f = plan(p0, p1, alfa, beta)
+            n_max, c_max = f.n, f.c
+        return cls(p0, p1, math.log((1 - beta) / alfa), math.log(beta / (1 - alfa)), n_max, c_max)
+
+    def exacto(self, p: float) -> tuple[float, float, float]:
+        """(P(aceptar), número esperado de malas, P(llegar a n_max sin decidir)) si la no detección es p.
+
+        Programación dinámica sobre (malas revisadas, perdidas): es exacto, sin simulación.
+        """
+        zp, zd = math.log(self.p1 / self.p0), math.log((1 - self.p1) / (1 - self.p0))
+        d = np.arange(self.n_max + 1)
+        abiertos = np.zeros(self.n_max + 1)
+        abiertos[0] = 1.0
+        acepta = n_esp = 0.0
+        for n in range(1, self.n_max + 1):
+            nuevo = abiertos * (1 - p)
+            nuevo[1:] += abiertos[:-1] * p
+            llr = d * zp + (n - d) * zd
+            rechaza_ahora, acepta_ahora = (llr >= self.a) & (d <= n), (llr <= self.b) & (d <= n)
+            pr, pa = float(nuevo[rechaza_ahora].sum()), float(nuevo[acepta_ahora].sum())
+            acepta += pa
+            n_esp += n * (pr + pa)
+            nuevo[rechaza_ahora | acepta_ahora] = 0.0
+            abiertos = nuevo
+        trunca = float(abiertos.sum())
+        return acepta + float(abiertos[: self.c_max + 1].sum()), n_esp + self.n_max * trunca, trunca
+
+    def riesgos(self) -> tuple[float, float]:
+        """(α real: rechazar si p = p0, β real: aceptar si p = p1), exactos."""
+        return 1 - self.exacto(self.p0)[0], self.exacto(self.p1)[0]
+
+
+def calibrar_sprt(p0, p1, alfa=0.05, beta=0.05, paso=0.01, n_max=None, c_max=None) -> SPRT:
+    """SPRT truncado con α y β reales ≤ los nominales: abre los límites de Wald lo justo.
+
+    Sube `a` (más difícil rechazar) hasta que el α exacto cumple y baja `b` (más difícil aceptar)
+    hasta que el β exacto cumple, por bisección en una grilla de `paso`, y repite hasta que cumplen
+    los dos. Siempre termina: con límites muy abiertos el SPRT se vuelve la prueba fija, que cumple.
+    """
+    s = SPRT.wald(p0, p1, alfa, beta, n_max, c_max)
+    a, b = s.a, s.b
+
+    def con(a_, b_):
+        return SPRT(p0, p1, a_, b_, s.n_max, s.c_max)
+
+    def bisecar(cumple, lo, hi):  # menor k en [lo, hi] con cumple(k); cumple(hi) es cierto
+        while lo < hi:
+            m = (lo + hi) // 2
+            lo, hi = (lo, m) if cumple(m) else (m + 1, hi)
+        return lo
+
+    tope = int(round(10 / paso))
+    for _ in range(50):
+        al, be = con(a, b).riesgos()
+        if al <= alfa and be <= beta:
+            return con(a, b)
+        if al > alfa:
+            a += paso * bisecar(lambda k, a0=a, b0=b: 1 - con(a0 + paso * k, b0).exacto(p0)[0] <= alfa, 0, tope)
+        if con(a, b).exacto(p1)[0] > beta:
+            b -= paso * bisecar(lambda k, a0=a, b0=b: con(a0, b0 - paso * k).exacto(p1)[0] <= beta, 0, tope)
+    raise RuntimeError("no se calibró en 50 vueltas")
