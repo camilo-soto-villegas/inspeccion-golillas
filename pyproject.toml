@@ -22,7 +22,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+# fijas para que una versión nueva no agregue reglas y rompa el CI sin cambios en el código (#25)
+dev = ["pytest>=8,<10", "ruff==0.17.6"]
 red = ["torch>=2.2", "torchvision>=0.17"]
 # ADR 0017 (e13): versiones fijas; torch 2.14 + CUDA 12.6 es la última con kernels para la GTX 1060
 sota = ["anomalib==2.7.1", "torch==2.14.1", "torchvision==0.29.1"]
@@ -43,3 +44,4 @@ ignore = ["E741", "B905"]  # zip sin strict: en los scripts las listas siempre c
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["lento: depende de la velocidad de la máquina; el CI no la corre (pytest -m 'not lento')"]

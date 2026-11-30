@@ -8,15 +8,20 @@ on:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 es la mínima que declara pyproject.toml (#25)
+        python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
           cache: pip
       - name: "Instalar (sin PyTorch: el CI no corre las redes)"
         run: pip install -e ".[dev]"
       - name: Estilo (ruff)
         run: ruff check .
-      - name: Pruebas (pytest)
-        run: pytest -q
+      - name: "Pruebas (pytest, sin las que dependen de la velocidad del runner)"
+        run: pytest -q -m "not lento"

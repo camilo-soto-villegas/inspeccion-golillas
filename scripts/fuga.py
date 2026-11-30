@@ -11,9 +11,10 @@ Umbral (justificado con los mismos datos, no con un número de costumbre): las p
 calibran y las que ajustan son buenas de entrenamiento distintas. La distancia de cada una que
 calibra a su vecina más cercana entre las que ajustan es la referencia de «dos piezas distintas
 del mismo montaje». El umbral es su percentil 1, y cada pieza de prueba se compara con el mismo
-banco (las que ajustan), porque con un banco más grande la vecina sale más cerca por construcción. Sin fuga, cerca del 1 % de las piezas de prueba
-queda bajo el umbral por azar; con fuga, muchas más. La comparación es una binomial exacta
-contra el 1 % (una cola). Además se cuentan los duplicados exactos (misma SHA-256 del sello).
+banco (las que ajustan), porque con un banco más grande la vecina sale más cerca por construcción.
+Sin fuga, cerca del 1 % de las piezas de prueba queda bajo el umbral por azar; con fuga, muchas más.
+La comparación es una binomial exacta contra el 1 % (una cola). Además se cuentan los duplicados
+exactos (misma SHA-256 del sello).
 
 Uso: python scripts/fuga.py   (escribe resultados/fuga_manta.csv y fuga_manta.json)
 """

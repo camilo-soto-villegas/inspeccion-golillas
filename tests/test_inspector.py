@@ -6,20 +6,27 @@ detectar si un cambio de código rompe algo que funcionaba.
 """
 
 import numpy as np
+import pytest
 
 from golillas.datos import cargar_reales
 from golillas.inspector import Inspector
 
 
-def test_las_21_fotos_reales_se_clasifican_como_su_etiqueta():
+@pytest.fixture(scope="module")
+def inspecciones():
     insp = Inspector()
-    errores, tiempos = [], []
-    for m in cargar_reales():
-        r = insp.inspeccionar(m.imagen())
-        tiempos.append(r.ms_total)
-        if r.aprobada == m.es_mala:
-            errores.append(m.id)
+    return [(m, insp.inspeccionar(m.imagen())) for m in cargar_reales()]
+
+
+def test_las_21_fotos_reales_se_clasifican_como_su_etiqueta(inspecciones):
+    errores = [m.id for m, r in inspecciones if r.aprobada == m.es_mala]
+    assert errores == []
+    for m, r in inspecciones:
         if not r.aprobada:
             assert r.razones, m.id
-    assert errores == []
-    assert np.median(tiempos) < 250  # holgado: los runners de CI son más lentos que norea-node
+
+
+@pytest.mark.lento
+def test_la_mediana_de_tiempo_por_foto_es_menor_que_250_ms(inspecciones):
+    # depende de la máquina: el CI no la corre (#25); en local, holgada frente a norea-node
+    assert np.median([r.ms_total for _, r in inspecciones]) < 250
