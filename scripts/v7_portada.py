@@ -87,11 +87,11 @@ def main() -> None:
     ax.set_ylim(-1.6, filas_rejilla)
     ax.set_aspect("equal")
     ax.axis("off")
-    ax.set_title(f"Certificar un inspector pide {FALTAN} malas de un tipo, sin perder ninguna",
+    ax.set_title(f"Demostrar < 2 % de no detección pide al menos {FALTAN} malas de un tipo, sin perder ninguna",
                  loc="left", fontsize=11, fontweight="bold")
     for y, lleno, texto in ((-0.55, True, f"{HAY}: las que trae MANTA (golilla roja), el set público que más trae"),
                             (-1.35, False, f"{FALTAN - HAY}: las que faltan. Con {FALTAN} y 0 perdidas, "
-                                           "la no detección queda < 2 % (95 % de confianza)")):
+                                           "la cota unilateral del 95 % queda < 2 %")):
         ax.add_patch(Rectangle((0.08, y - 0.3), 0.6, 0.6, facecolor=pod.AZUL if lleno else pod.SUPERFICIE,
                                edgecolor=pod.AZUL if lleno else pod.EJE, linewidth=0.8, clip_on=False))
         ax.text(0.95, y, texto, color=pod.TINTA if lleno else pod.TINTA2, fontsize=9, va="center")

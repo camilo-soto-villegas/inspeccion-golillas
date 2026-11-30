@@ -2,6 +2,8 @@
 
 **Estado:** aceptada al hacer este commit, que fija los análisis antes de correrlos (como D3 del [ADR 0021](0021-v6-datos-sin-fotos-propias.md)) · **Fecha:** 2026-11-29 · **Nivel:** N1 (método de la v7) · Viene del [ADR 0022](0022-v7-certificar-con-pocas-malas.md) · **Solo informa:** no cambia la corrida de e13 ni el criterio del [ADR 0017](0017-n0-v2-estado-del-arte.md)
 
+> **Nota del 30 nov 2026 (#15):** el análisis se pre-registró, pero los datos de e13 ya eran conocidos cuando se fijó. Por eso la v7 es **exploratoria**, no una confirmación independiente. La confirmación con datos nuevos es la prueba de la tableta roja ([ADR 0024](0024-v8-demostrar-cumplimiento-y-alcance.md), sección 4).
+
 ## Contexto: el problema sirve más allá de las golillas
 Las ramas A y B del ADR 0022 dejaron dos cosas claras. Primero, no hay un set público con 149 golillas malas de un tipo, y armar uno cuesta: hacen falta piezas malas de fábrica y alguien que las etiquete. Segundo, hay herramientas matemáticas que validan un inspector con menos datos, pero cada una sirve para una situación distinta.
 

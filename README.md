@@ -1,12 +1,16 @@
 # Inspección de golillas: qué herramienta usar según las piezas malas que tengas
 
-![Una golilla buena y una mala de MANTA y, al lado, las 149 malas que hacen falta para certificar un inspector](docs/figuras/v7_portada.png)
+![Una golilla buena y una mala de MANTA y, al lado, las 149 malas que pide como mínimo demostrar que un inspector pierde menos del 2 %](docs/figuras/v7_portada.png)
 
-Las plantas retiran las golillas defectuosas de una cinta transportadora con una cámara y un soplo de aire. Este repo probó **8 inspectores, 2 de visión clásica y 6 de IA de 2020 a 2025**, con criterios de la industria. **Ninguno se puede certificar con datos públicos.** Para demostrar que un inspector pierde menos del 2 % de las malas hacen falta 149 malas de un tipo de golilla, sin perder ninguna, y el set público que más trae tiene 74.
+Las plantas retiran las golillas defectuosas de una cinta transportadora con una cámara y un soplo de aire. Este repo probó **8 inspectores, 2 de visión clásica y 6 de IA de 2020 a 2025**, con criterios de la industria. **Con los datos públicos de golillas, ninguno demuestra que pierde menos del 2 % de las malas.** Para eso hacen falta **al menos** 149 malas de un tipo, sin perder ninguna (si pierde algunas, más: 523 si pierde 5), y el set público que más trae tiene 74.
 
-Con eso, el resultado de la v7 es una **guía para cualquier planta: según los datos de piezas malas que tengas, qué herramienta usar y qué te puede demostrar.** Cada herramienta se probó con las dos golillas de MANTA (CVPR 2025).
+Con eso, el resultado es una **guía para cualquier planta: según los datos de piezas malas que tengas, qué herramienta usar y qué te puede demostrar.** Cada herramienta se probó con las dos golillas de MANTA (CVPR 2025), y la guía completa se probó de punta a punta con una pieza de MANTA que sí trae malas de sobra: la tableta roja (sección 2).
 
-## 1. El hallazgo: 8 métodos y ninguno certificable
+> **Alcance.** El proyecto trabaja **solo con datos públicos**: no hay dataset propio ni banco físico ([ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md)). Quedan **fuera de alcance** la validación con golillas metálicas, la verificación dimensional y la validación en una línea real. El inspector **detecta anomalías** respecto de piezas buenas; **no verifica tolerancias**: una golilla fuera de medida puede parecerle normal.
+>
+> **Demostrar no es certificar.** Aquí, un inspector *demuestra* un requisito cuando, en una prueba sellada de una población declarada, la **cota superior unilateral del 95 %** de su tasa de error queda bajo el requisito. Una certificación pediría además R&R, trazabilidad, validar el mecanismo de rechazo y estabilidad en el tiempo, y nada de eso se hace aquí.
+
+## 1. El hallazgo: 8 métodos y ninguno cumple en golillas
 
 ![e13: malas detectadas, buenas retiradas y tiempo por pieza de cada método](docs/figuras/e13_estado_del_arte.png)
 
@@ -24,57 +28,88 @@ Con eso, el resultado de la v7 es una **guía para cualquier planta: según los 
 1. **Ninguno cumple el criterio «aceptable» del AIAG.** Hacía falta detectar 73 de 74 y 71 de 72 malas, retirar 7 buenas o menos y tardar 100 ms o menos por pieza.
 2. **La clásica es la única que cabe en el tiempo (13 ms), pero no ve la superficie.** Mide la forma, y la mayoría de los defectos de MANTA son rayas, manchas y grietas.
 3. **La IA ve la superficie, pero no llega al 98 %.** Ordena muy bien las piezas (AUC de hasta 0,995), pero con el umbral calibrado la mejor, Dinomaly, detecta 70/74 y 54/72. Juntando los 7 métodos que corrieron, cada uno con su mejor umbral, se llega a 71/74 y 62/72.
-4. **Aunque uno cumpliera, no quedaría certificado.** Con 74 malas no se puede demostrar el 2 %. La mejor, Dinomaly en la roja, pierde 4 de 74, y con 95 % de confianza su no detección real puede llegar al 13,3 %.
+4. **Aunque uno cumpliera, 74 malas no alcanzan para demostrarlo.** Con 0 perdidas, la cota unilateral del 95 % queda en 3,97 % (roja) y 4,08 % (amarillo-verde), sobre el 2 %. La mejor, Dinomaly en la roja, pierde 4 de 74: su cota unilateral del 95 % es **11,9 %**.
 
-**Cómo se probó:** los requisitos salen de normas (AIAG MSA, VDI/VDE/VDMA 2632-3 e ISO/IEC TS 4213), no del autor ([docs/valores.md](docs/valores.md)). El umbral es conformal, calculado solo con buenas. La prueba quedó sellada con la huella SHA-256 de cada imagen antes de abrirla, y la corrida que decide se hizo una sola vez. Detalle en el [ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md).
+**Qué no dice esta tabla del estado del arte.** No demuestra que cada modelo esté en su mejor configuración: todos corrieron con la de defecto, en una GTX 1060 de 6 GB.
+- **Dinomaly** se entrenó con lote 8 en vez de 32 y se cortó a las 2 h, con unos 3.940 de 5.000 pasos: se evaluó a mitad de su calendario. Su resultado tampoco es una cota inferior garantizada de lo que logra el método.
+- **AnomalyDINO** no terminó por falta de memoria. Eso muestra que esa configuración no corrió en ese equipo, no que el algoritmo sea ineficaz.
+- **PatchCore propio y PatchCore de anomalib** usan configuraciones distintas, y algunos métodos sin entrenamiento se ajustaron con una submuestra de piezas cuando no cabían en memoria (`golillas/metodos/ia.py`).
 
-## 2. La guía: qué datos tienes, qué herramienta usas
+**Cómo se probó:** los requisitos salen de normas (AIAG MSA, VDI/VDE/VDMA 2632-3 e ISO/IEC TS 4213), no del autor ([docs/valores.md](docs/valores.md)). El umbral es conformal, calculado solo con buenas. La prueba quedó sellada con la huella SHA-256 de cada imagen antes de abrirla, y la corrida que decide se hizo una sola vez. El sello garantiza que las imágenes no cambiaron; por sí solo no prueba que no hubo fuga de datos. Detalle en el [ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md).
+
+## 2. La guía, probada de punta a punta: la tableta roja de MANTA
+
+La tableta roja es la única pieza de MANTA con malas de sobra para el plan del requisito (586 malas, 1.186 buenas de prueba y 2.865 de entrenamiento). Con ella se aplica la guía completa, con todo fijado antes de abrir la prueba ([ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md), sección 4): sello SHA-256 de cada imagen, 289 buenas que ajustan y 1.000 que calibran, los métodos de e13 sin tocar, umbral conformal corregido por las no medidas, y una sola corrida.
+
+| Se demuestra | Si, de la prueba sellada |
+|---|---|
+| No detección < 2 % | pierde 5 malas o menos de 586 |
+| Falso rechazo ≤ 5 % | retira 46 buenas o menos de 1.186, contando las no evaluables |
+
+**Resultado:** la corrida única está en curso en el servidor; esta sección se completa con lo que dé, cumpla o no. No dice nada de golillas: muestra si el procedimiento llega a una demostración con datos reales.
+
+## 3. La guía: qué datos tienes, qué herramienta usas
 
 ```mermaid
 flowchart TD
-    Q["¿Qué datos de piezas malas tienes?"] --> S1{"¿149 malas o más de un tipo,<br/>nunca vistas por el inspector?"}
-    S1 -->|sí| T1["S1 · Cuenta de cero fallas<br/>y Clopper-Pearson"]
+    Q["¿Qué datos de piezas malas tienes?"] --> S1{"¿149 malas o más de un tipo,<br/>nunca vistas por el inspector?<br/>(el mínimo, sin perder ninguna)"}
+    S1 -->|sí| T1["S1 · Plan (n, c) con curva OC<br/>y cota unilateral"]
     S1 -->|no| S2{"¿60 malas o más,<br/>con el tamaño de cada defecto?"}
-    S2 -->|sí| T2["S2 · Curva POD<br/>(MIL-HDBK-1823A)"]
+    S2 -->|sí| T2["S2 · Curva POD<br/>(MIL-HDBK-1823A) · exploratoria"]
     S2 -->|no| S3{"¿Algunas malas,<br/>repartidas en varios sets o tipos?"}
-    S3 -->|sí| T3["S3 · Modelo jerárquico<br/>con assurance"]
+    S3 -->|sí| T3["S3 · Modelo jerárquico<br/>con assurance · exploratorio"]
     S3 -->|no, solo buenas| T4["S4 · Umbral conformal<br/>y falso rechazo"]
-    T2 & T3 & T4 --> T5["S5 · Piloto en la línea<br/>con prueba secuencial (SPRT)"]
+    T2 & T3 & T4 --> T5["S5 · Piloto en la línea<br/>con prueba secuencial (SPRT) calibrada"]
 ```
 
 | Situación | Herramienta | Qué demuestra | Qué mostró en MANTA |
 |---|---|---|---|
-| **S1** · 149 malas o más de un tipo, nunca vistas | Cuenta de cero fallas e intervalo de Clopper-Pearson | Que el inspector pierde menos del 2 % de las malas, con 95 % de confianza | No se puede aplicar: MANTA trae 74 y 72 |
-| **S2** · 60 malas o más con el tamaño de cada defecto (40 si el inspector da un puntaje) | Curva POD | Desde qué tamaño detecta el 90 % con 95 % de confianza (a90/95), y dónde poner el umbral | Ningún método asegura el 90 % para un defecto de tamaño común |
-| **S3** · Pocas malas, repartidas en varios sets o tipos | Modelo bayesiano jerárquico con assurance | Qué no detección esperar en un tipo nuevo y cuántas malas pediría su piloto | Ningún método llega al 50 % de assurance: primero hay que mejorar el detector |
-| **S4** · Solo buenas | Umbral conformal y falso rechazo | Cuántas buenas bota, con confianza. La detección no: sin malas no se puede | Protocolo fijado; espera a los finalistas de la v6 |
-| **S5** · La línea ya funciona y se juntan malas en producción | Prueba secuencial de Wald (SPRT) | Aceptar o rechazar con menos malas que una prueba de tamaño fijo | Rechaza 13 de 14 inspectores entre la mala 9 y la 54 |
+| **S1** · 149 malas o más de un tipo, nunca vistas | Plan (n, c) con su curva OC y cota unilateral de Clopper-Pearson | Que el inspector pierde menos del 2 % de las malas (cota unilateral del 95 %) | No se puede aplicar a golillas: MANTA trae 74 y 72. Sí a la tableta roja (586) |
+| **S2** · 60 malas o más con el tamaño de cada defecto (40 si el inspector da un puntaje) | Curva POD · **exploratoria** | Desde qué tamaño la POD estimada es ≥ 90 % (cota 95 %, a90/95), y dónde poner el umbral | Ningún método tiene una POD estimada ≥ 90 % (cota 95 %) para un defecto de tamaño común |
+| **S3** · Pocas malas, repartidas en varios sets o tipos | Modelo bayesiano jerárquico con assurance · **exploratorio** | Qué no detección esperar en un tipo nuevo y cuántas malas pediría su piloto | Ningún método llega al 50 % de assurance: primero hay que mejorar el detector |
+| **S4** · Solo buenas | Umbral conformal y falso rechazo **total** (con las no medidas) | Cuántas buenas bota, con su cota unilateral. La detección no: sin malas no se puede | Protocolo fijado; espera a los finalistas de la v6 |
+| **S5** · La línea ya funciona y se juntan malas en producción | Prueba secuencial de Wald (SPRT), **calibrada de forma exacta** | Aceptar o rechazar con menos malas que una prueba de tamaño fijo, con riesgos reales ≤ 5 % | Rechaza 13 de 14 inspectores entre la mala 10 y la 65 |
 
-S5 sirve después de cualquiera de las otras: es cómo se junta, en la planta, la evidencia que falta. La guía y su pre-registro están en el [ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md).
+S5 sirve después de cualquiera de las otras: es cómo se junta, en la planta, la evidencia que falta. La guía y su pre-registro están en el [ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md); lo que significa «demostrar» y el plan (n, c), en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md). El análisis de la v7 se pre-registró, pero los datos de e13 ya eran conocidos: sus resultados en MANTA son **exploratorios**, no una confirmación independiente. La confirmación es la tableta roja.
 
-## 3. Lo que mostró cada herramienta en MANTA
+## 4. Lo que mostró cada herramienta en MANTA
 
-### S1 · Cuenta de cero fallas
-Con 149 malas de un tipo y ninguna perdida, la no detección queda bajo el 2 % con 95 % de confianza, porque (1 − 0,02)^149 ≤ 0,05. Es la vara de las demás. Ningún set público de golillas la alcanza, ni sumando las dos de MANTA (146), que además son tipos distintos ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)). La figura de arriba muestra la cuenta.
+### S1 · Plan (n, c) y curva OC
+Un plan dice: revisa n malas y acepta el inspector si pierde c o menos. Con 149 malas y ninguna perdida, la cota unilateral del 95 % de la no detección queda bajo el 2 %, porque (1 − 0,02)^149 ≤ 0,05. **149 es el mínimo, no el plan recomendado:** exigir cero fallas rechaza muy seguido a inspectores buenos. La curva OC muestra con qué probabilidad aprueba cada plan según lo que pierde el inspector de verdad.
 
-### S2 · Curva POD: desde qué tamaño detecta el inspector
+![Curva OC: probabilidad de aprobar según la no detección real, para cada plan (n, c)](docs/figuras/plan_oc.png)
+
+| Plan (n, c) | Demuestra | Aprueba a uno que pierde el 0,5 % | Aprueba a uno que pierde el 1 % |
+|---|---|---|---|
+| (149, 0) | < 2 % | 47 % | 22 % |
+| (523, 5) | < 2 % | **95 %** | 58 % |
+| (1.567, 22) | < 2 % | 100 % | **95 %** |
+| (386, 12), el plan fijo de la v7 | < 5 %, **no** < 2 % | 100 % | 100 % |
+
+Ningún set público de golillas llega a 149, ni sumando las dos de MANTA (146), que además son tipos distintos ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)). Fuente: `resultados/planes_muestreo.csv` y `scripts/plan_muestreo.py`.
+
+### S2 · Curva POD: desde qué tamaño detecta el inspector (exploratoria)
+> Exploratoria: mezcla tipos de defecto, mide en píxeles y no en mm, y usa los datos de e13, ya vistos.
+
 La curva POD (del MIL-HDBK-1823A) dice qué probabilidad tiene el inspector de detectar un defecto según su tamaño. El tamaño sale de la máscara que los autores de MANTA dibujaron sobre cada mala.
 
 ![Curva POD de cada método en las dos golillas de MANTA](docs/figuras/v7_c1_pod.png)
 
-1. **Ningún método asegura el 90 % para un defecto de tamaño común.** Solo 4 de las 14 curvas (7 métodos × 2 golillas) llegan a un a90/95 dentro de los tamaños medidos. La mejor es Dinomaly en la amarillo-verde: asegura los defectos desde 3.142 px, y solo 18 de 72 malas tienen uno así de grande. La mitad de los defectos mide menos de 1.014 px en la roja y de 1.234 px en la amarillo-verde.
+1. **Ningún método tiene una POD estimada ≥ 90 % (cota 95 %) para un defecto de tamaño común.** Solo 4 de las 14 curvas (7 métodos × 2 golillas) llegan a un a90/95 dentro de los tamaños medidos. La mejor es Dinomaly en la amarillo-verde: POD estimada ≥ 90 % (cota 95 %) desde 3.142 px, y solo 18 de 72 malas tienen un defecto así de grande. Es una probabilidad estimada bajo los supuestos del modelo, no una garantía para cada pieza. La mitad de los defectos mide menos de 1.014 px en la roja y de 1.234 px en la amarillo-verde.
 2. **Las 14 curvas mezclan tipos de defecto.** Con el mismo tamaño, una raya y un fragmento no se detectan igual: en la amarillo-verde, Dinomaly detecta 1 de 12 rayas, cuando su tamaño hacía esperar 6. Una planta necesitaría una curva por tipo de defecto, con unas 60 malas de cada tipo.
 3. **La clásica mira solo una de las 5 vistas.** Cerca de la mitad de las malas que pierde tienen el defecto en otra vista.
 
 ![Falso positivo contra a90/95 al mover el umbral](docs/figuras/v7_c3_umbral.png)
 
-4. **Mover el umbral no lo arregla.** Con hasta un 5 % de buenas retiradas, lo mejor es Dinomaly: asegura 24 de 74 malas en la roja y 21 de 72 en la amarillo-verde.
-5. **Asegurar la mitad de los defectos cuesta caro.** Con las IA que llegan, hay que retirar entre el 5 % y el 37 % de las buenas. Con la clásica roja, el 84 % y el 97 %. 7 de las 14 curvas no llegan nunca.
+4. **Mover el umbral no lo arregla.** Con hasta un 5 % de buenas retiradas, lo mejor es Dinomaly: 24 de 74 malas en la roja y 21 de 72 en la amarillo-verde tienen un defecto sobre su a90/95.
+5. **Llevar a90/95 a la mitad de los defectos cuesta caro.** Con las IA que llegan, hay que retirar entre el 5 % y el 37 % de las buenas. Con la clásica roja, el 84 % y el 97 %. 7 de las 14 curvas no llegan nunca.
 6. **a90/95 no se mira solo.** Puede mejorar con un umbral más estricto que detecta menos malas, porque el análisis premia perder solo las chicas. Siempre va junto a la tasa de detección.
 
 Resultados: `resultados/v7_c1_pod.csv`, `v7_c3_umbral.csv` y `v7_c3_resumen.csv`.
 
-### S3 · Modelo jerárquico: ¿sirve lo que se vio en otros sets?
+### S3 · Modelo jerárquico: ¿sirve lo que se vio en otros sets? (exploratorio)
+> Exploratorio: junta sets con montajes, materiales y criterios distintos.
+
 Junta cómo le fue a cada método en 5 sets de golillas (las 2 de MANTA, saksit, Edge Impulse y Washer Classifier) y estima cómo le iría con un tipo nuevo. La «assurance» es la probabilidad de que un piloto con n malas termine demostrando el 2 %.
 
 ![Modelo jerárquico: pérdidas por set, tipo nuevo y assurance](docs/figuras/v7_c2b_jerarquico.png)
@@ -86,42 +121,43 @@ Junta cómo le fue a cada método en 5 sets de golillas (las 2 de MANTA, saksit,
 Resultados: `resultados/v7_c2b_metodos.csv`, `v7_c2b_sets.csv` y `v7_c2b_assurance.csv`.
 
 ### S4 · Solo buenas: el falso rechazo
-Sin malas no se puede medir la detección, pero sí cuántas buenas bota el inspector. En MANTA, con las 148 y 144 buenas de prueba, la cota alta del falso positivo con el umbral de e13 va del 5,8 % al 12,4 %: con tan pocas buenas no hay certeza de cumplir el 5 % del AIAG. Para eso están las buenas nuevas de la MANTA completa, nunca vistas: con 1.498 en la roja, un inspector demuestra un falso rechazo de 5 % o menos si retira 58 o menos. Ese protocolo (D3 del [ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)) quedó fijado antes de abrir esas fotos, y se corre cuando la v6 tenga finalistas.
+Sin malas no se puede medir la detección, pero sí cuántas buenas bota el inspector. El falso rechazo que cuenta es el **total**: las buenas que el inspector retira por decisión más las que no pudo medir, que también se retiran. Por eso el α del umbral se corrige por las no medidas (`alfa_con_no_medidas`, [#7](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/7)). En MANTA, con las 148 y 144 buenas de prueba, la cota bilateral alta del falso positivo con el umbral de e13 va del 5,8 % al 12,4 %: con tan pocas buenas no hay certeza de cumplir el 5 % del AIAG. Para eso están las buenas nuevas de la MANTA completa, nunca vistas: con 1.498 en la roja, un inspector demuestra un falso rechazo de 5 % o menos si retira 58 o menos. Ese protocolo (D3 del [ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)) quedó fijado antes de abrir esas fotos, y se corre cuando la v6 tenga finalistas.
 
 ### S5 · Piloto secuencial: cuántas malas revisar antes de decidir
-En el piloto, las malas se revisan de a una y se decide apenas la evidencia alcanza. El plan acepta un inspector que pierde el 2 % y rechaza uno que pierde el 5 % (los límites «aceptable» y «marginal» del AIAG).
+En el piloto, las malas se revisan de a una y se decide apenas la evidencia alcanza. Este plan acepta un inspector que pierde el 2 % y rechaza uno que pierde el 5 % (los límites «aceptable» y «marginal» del AIAG): **demuestra < 5 %, no < 2 %**. Para el requisito del 2 % el plan es otro (p₀ = 0,5 %, p₁ = 2 %, tope en 523 con c = 5), y es el que se usó con la tableta roja. Los límites de Wald dejaban los riesgos reales en 5,81 % y 6,77 %; **calibrados de forma exacta** (a = 4,33, b = −4,49) quedan en 5 % o menos ([#3](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/3)).
 
 ![Prueba secuencial de Wald: el plan y la repetición sobre MANTA](docs/figuras/v7_c2a_sprt.png)
 
-1. **Descarta rápido un inspector malo.** Repetido sobre MANTA, rechaza 13 de los 14 inspectores (7 métodos × 2 golillas) entre la mala 9 y la 54. e13 necesitó las 74 o 72 para llegar a lo mismo. Dinomaly en la roja queda sin decisión.
-2. **Aceptar uno bueno pide más malas:** 95 como mínimo, sin perder ninguna, y 209 en promedio si pierde justo el 2 %. Una prueba de tamaño fijo con los mismos riesgos pide 386.
+1. **Descarta rápido un inspector malo.** Repetido sobre MANTA, rechaza 13 de los 14 inspectores (7 métodos × 2 golillas) entre la mala 10 y la 65. e13 necesitó las 74 o 72 para llegar a lo mismo. Dinomaly en la roja queda sin decisión.
+2. **Aceptar uno bueno pide más malas:** **145** como mínimo, sin perder ninguna, y 299 en promedio si pierde justo el 2 %. Una prueba de tamaño fijo con los mismos riesgos pide 386: el SPRT ahorra **23 %** de las malas con un inspector que pierde el 2 % y **39 %** con uno que pierde el 5 %.
 
 Resultados: `resultados/v7_c2a_plan.csv` y `v7_c2a_manta.csv`.
 
-## 4. Qué le diría a un fabricante
+## 5. Qué le diría a un fabricante
+
+Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante con piezas metálicas tendría que comprobar con sus propias piezas, al menos, el falso rechazo con buenas nunca vistas (S4) y la no detección con un plan (n, c) en una prueba sellada (S1), antes de confiar en estos números.
 
 1. **Primero, mejora el detector.** Con los métodos probados, ningún piloto tiene buenas chances de salir bien: ninguno llega al 50 % de assurance (S3). Medir antes de eso gasta piezas malas, que son las escasas.
 2. **Cuántas piezas necesitas,** según lo que quieras demostrar:
 
    | Quieres demostrar | Piezas | De dónde sale |
    |---|---|---|
-   | Que pierde menos del 2 % de las malas | 149 malas de un tipo, sin perder ninguna | Cuenta de cero fallas ([ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md)) |
+   | Que pierde menos del 2 % de las malas | 149 malas de un tipo sin perder ninguna, como mínimo; 523 perdiendo 5 o menos, para aprobar al 95 % a uno que pierde el 0,5 % | Plan (n, c) y curva OC ([ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md)) |
    | Desde qué tamaño detecta el 90 % | 60 malas con su tamaño, de cada tipo de defecto (40 si el inspector da un puntaje), y 3 veces más buenas | MIL-HDBK-1823A, 4.5.2.2 ([ADR 0022](docs/adr/0022-v7-certificar-con-pocas-malas.md)) |
    | Que bota 5 % de las buenas o menos | 1.498 buenas nunca vistas, retirando 58 o menos | Clopper-Pearson (D3 del [ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)) |
-   | Aceptar o rechazar en un piloto | Rechazar uno malo: de 9 a 54 malas en MANTA. Aceptar uno bueno: 95 malas o más, 209 en promedio, tope de 386 | SPRT de Wald ([ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md)) |
+   | Aceptar o rechazar en un piloto (< 5 %) | Rechazar uno malo: de 10 a 65 malas en MANTA. Aceptar uno bueno: 145 malas o más, 299 en promedio, tope de 386 | SPRT calibrado ([#3](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/3), [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md)) |
 
-3. **Qué umbral usar.** Uno conformal, calculado solo con buenas, que es lo que una planta tiene en abundancia. Unas 64 buenas bastan para que la IA ordene bien las piezas. Hay que recalibrarlo por tipo de golilla y probablemente por lote: en Edge Impulse, con el umbral de otro lote, PatchCore retiró de 10 a 20 de 88 buenas (e12). Si tienes malas con su tamaño, la curva de la figura de S2 dice cuántas buenas cuesta cada tamaño de defecto asegurado.
+3. **Qué umbral usar.** Uno conformal, calculado solo con buenas, que es lo que una planta tiene en abundancia. Unas 64 buenas bastan para que la IA ordene bien las piezas. Hay que recalibrarlo por tipo de golilla y probablemente por lote: en Edge Impulse, con el umbral de otro lote, PatchCore retiró de 10 a 20 de 88 buenas (e12). Si tienes malas con su tamaño, la curva de la figura de S2 dice cuántas buenas cuesta llevar a90/95 a cada tamaño de defecto.
 4. **Cuánto cuesta equivocarse.**
-   - **Botar buenas:** asegurar la mitad de los defectos de MANTA cuesta retirar del 5 % al 37 % de las buenas con la IA. Con la clásica, del 84 % al 97 % en la roja, y en la amarillo-verde no se llega.
-   - **Dejar pasar malas:** el mejor método de e13, en su mejor golilla, puede estar perdiendo hasta el 13,3 % de las malas, con 95 % de confianza.
-   - **Equivocarse en el piloto:** con el corte a las 386 malas, el plan rechaza el 5,9 % de las veces a un inspector que pierde el 2 %, y acepta el 6,8 % de las veces a uno que pierde el 5 %. Los dos pasan el 5 % nominal.
+   - **Botar buenas:** llevar a90/95 a la mitad de los defectos de MANTA cuesta retirar del 5 % al 37 % de las buenas con la IA. Con la clásica, del 84 % al 97 % en la roja, y en la amarillo-verde no se llega.
+   - **Dejar pasar malas:** el mejor método de e13, en su mejor golilla, puede estar perdiendo hasta el 11,9 % de las malas (cota unilateral del 95 %).
+   - **Equivocarse en el piloto:** calibrado, el SPRT rechaza a lo más el 5 % de las veces a un inspector que pierde el 2 %, y acepta a lo más el 5 % de las veces a uno que pierde el 5 %.
    - **Exigir cero fallas:** a un inspector que pierde el 1 % lo aprueba solo el 22 % de las veces (0,99^149).
 
 > **Hasta dónde llega este resultado.**
 > - Las golillas de MANTA son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas.
-> - **MANTA tiene licencia CC BY-NC-SA 4.0:** sirve para este repo abierto, no para un cliente comercial. Para una planta haría falta un set nuevo de la golilla real.
+> - **Licencia de MANTA:** figshare marca CC BY 4.0 y el sitio del proyecto, CC BY-NC-SA 4.0; se respeta la más restrictiva. Sirve para este repo abierto, no para un cliente comercial. Para una planta haría falta un set nuevo de la golilla real.
 > - **La cota a90/95 depende de un valor que el handbook no escribe.** El MIL-HDBK-1823A (apéndice G) arma la cota con el contorno de verosimilitud del 95 %, sin dar el valor crítico. Aquí se usó χ²₁(0,90) = 2,706, que cubrió el 94,7 % en 300 simulaciones. Con el contorno conjunto, más ancho, solo Dinomaly en la amarillo-verde queda dentro del rango (5.396 px). Fuente: ADR 0023, C1.
-> - **El plan del piloto no deja los riesgos en 5 %.** Con los límites de Wald y el corte a las 386 malas salen 5,9 % y 6,8 %. Una planta tendría que ajustar los límites y volver a simular el plan antes de usarlo; aquí no se calculó cuánto. Fuente: ADR 0023, C2a.
 
 ---
 
@@ -141,7 +177,7 @@ Resultados: `resultados/v7_c2a_plan.csv` y `v7_c2a_manta.csv`.
    ```bash
    python scripts/v7_tamanos_muestra.py
    ```
-   La primera línea es la cuenta de 149, y la segunda, la prueba fija de 386 malas y el piloto secuencial. El piloto sale con la aproximación de Wald (218 y 163); la simulación de S5, que corta a las 386, da 209 y 170.
+   La primera línea es el mínimo de 149, y la segunda, la prueba fija de 386 malas y el piloto secuencial con la aproximación de Wald (218 y 163). El cálculo exacto del SPRT calibrado, con el corte a las 386, da 299 y 237 (`python scripts/sprt_exacto.py`).
 5. Inspecciona una foto con el inspector clásico de la v1:
    ```bash
    python -m golillas data/real/malas/m01.jpg data/real/buenas/b01.jpg
@@ -158,10 +194,11 @@ Resultados: `resultados/v7_c2a_plan.csv` y `v7_c2a_manta.csv`.
 ## Glosario corto
 - **Golilla**: arandela plana, un anillo con un agujero.
 - **Inspector**: el sistema (cámara y programa) que decide si una pieza sigue o se retira.
-- **Certificar**: demostrar con datos, y con una confianza dada, que el inspector cumple un criterio.
+- **Demostrar cumplimiento**: en una prueba sellada, la cota unilateral del 95 % de la tasa de error queda bajo el requisito. **No es certificar**, que pide además R&R, trazabilidad y estabilidad.
+- **Plan (n, c) y curva OC**: revisar n malas y aceptar si se pierden c o menos; la curva OC da la probabilidad de aceptar según lo que el inspector pierde de verdad.
 - **AIAG MSA**: manual de la industria automotriz para evaluar sistemas de medición. Su criterio «aceptable» pide no dejar pasar más del 2 % de las malas ni retirar más del 5 % de las buenas.
 - **Clopper-Pearson**: intervalo de confianza exacto para una tasa, como la de malas perdidas.
-- **Curva POD**: probabilidad de detectar un defecto según su tamaño. **a90/95** es el tamaño desde el que detecta el 90 %, con 95 % de confianza.
+- **Curva POD**: probabilidad de detectar un defecto según su tamaño. **a90/95** es el tamaño desde el que la POD estimada es ≥ 90 %, con cota del 95 %.
 - **SPRT**: prueba secuencial de Wald. Revisa las piezas de a una y para apenas puede decidir.
 - **Assurance**: la probabilidad de que un piloto termine demostrando lo que se busca.
 - **Umbral conformal**: un umbral calculado con buenas que garantiza, en promedio, la tasa de falsas alarmas que se pide (aquí, 3 %).
@@ -179,7 +216,7 @@ Cada versión destapó un límite y llevó a la siguiente.
 | **v2** | Clásica contra redes neuronales, y una prueba ciega con 191 fotos de Edge Impulse | La clásica detecta el 31 % de las malas ajenas; PatchCore, el 67 % |
 | **v3 y v4** | Varios montajes y el umbral conformal | Con 15 buenas propias no se calibra ese umbral |
 | **v5** | Estado del arte en MANTA (e13): 8 métodos, prueba sellada y corrida única | Ninguno cumple el AIAG |
-| **v6** | Un embudo para elegir sin gastar datos, y la búsqueda de un set con 149 malas | No existe ese set |
+| **v6** | Un embudo para elegir sin gastar datos, y la búsqueda de un set con 149 malas | No se identificó un set público de golillas que cumpliera todos los criterios |
 | **v7** | La guía por situación de datos (S1 a S5), probada con MANTA | Primero hay que mejorar el detector |
 
 ![Fotos reales juzgadas por el inspector de la v1](docs/figuras/portada.png)
@@ -191,7 +228,7 @@ Cada versión destapó un límite y llevó a la siguiente.
 |---|---|
 | Golillas malas reales detectadas (cada foto probada sin haberla visto al calibrar) | **6 de 6** |
 | Golillas buenas reales retiradas por error | **0 de 15** |
-| Las mismas fotos giradas y en espejo | **42/42 malas y 0/105 buenas retiradas** |
+| Las mismas fotos giradas y en espejo (prueba de invariancia: siguen siendo 6 malas y 15 buenas físicas, no 147 observaciones independientes) | **42/42 malas y 0/105 buenas retiradas** |
 | 600 golillas sintéticas con 6 tipos de defecto | **100 % detectadas, 3 % de falsas alarmas** |
 | Tiempo por golilla en un PC sin tarjeta gráfica | **≈ 36 ms** |
 | Línea simulada con encoder | **100 % de las malas fuera de la cinta hasta ≈ 1.000 piezas por minuto** |
@@ -235,7 +272,7 @@ El diseño va de lo general a lo particular: primero el objetivo (N0), luego el 
 
   ![Golilla amarillo-verde: las malas que ningún método detecta en e13](docs/figuras/e13_perdidas_amarillo_verde.png)
 
-- **v6, elegir sin gastar datos.** Un embudo que descarta lo imposible antes de la prueba final: requisitos del cliente, licencias, cotas baratas de tiempo y memoria, mejor detección posible en datos de desarrollo y una prueba sellada con 1 a 3 finalistas ([ADR 0019](docs/adr/0019-v6-metodo-de-seleccion.md)). El [catastro](docs/estado-del-arte.md#8-lo-que-e13-no-compara-catastro-de-la-v6-por-familia-28-nov-2026) ya pasó por ese embudo los 33 modelos de anomalib 2.7.1. Para la prueba sellada nueva hacían falta 149 malas por tipo, y dos búsquedas no encontraron ningún set que las tenga ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)).
+- **v6, elegir sin gastar datos.** Un embudo que descarta lo imposible antes de la prueba final: requisitos del cliente, licencias, cotas baratas de tiempo y memoria, mejor detección posible en datos de desarrollo y una prueba sellada con 1 a 3 finalistas ([ADR 0019](docs/adr/0019-v6-metodo-de-seleccion.md)). El [catastro](docs/estado-del-arte.md#8-lo-que-e13-no-compara-catastro-de-la-v6-por-familia-28-nov-2026) ya pasó por ese embudo los 33 modelos de anomalib 2.7.1. Para la prueba sellada nueva hacían falta 149 malas por tipo, y dos búsquedas no identificaron un set público de golillas que cumpliera todos los criterios de elegibilidad ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)).
 - **v7, la guía.** Se buscaron herramientas que validen un inspector con menos malas, se eligieron tres (curva POD, SPRT y jerárquico con assurance) y se fijó cada análisis en un commit antes de correrlo ([ADR 0022](docs/adr/0022-v7-certificar-con-pocas-malas.md), [ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md)).
 
 El árbol completo de decisiones está en [docs/arbol.md](docs/arbol.md).

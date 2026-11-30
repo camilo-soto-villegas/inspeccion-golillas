@@ -33,7 +33,7 @@ Se buscó en Zenodo, figshare y Hugging Face (con sus API), en Kaggle (con su co
 |---|---|---|
 | Real-IAD (CVPR 2024, [Hugging Face](https://huggingface.co/datasets/Real-IAD/Real-IAD), CC BY-NC-SA 4.0 según su ficha) | 30 objetos, 5 vistas | Ninguna de sus 30 categorías es un anillo ni una golilla (figura 2 del paper) |
 | Real-IAD D³ (CVPR 2025) | 20 objetos, 2D y 3D | Ninguna golilla ni anillo (listado de archivos en Hugging Face) |
-| **Real-IAD Variety** ([Hugging Face](https://huggingface.co/datasets/Real-IAD/Real-IAD_Variety), Pattern Recognition 2026) | 160 objetos, 5 vistas (una cenital y cuatro laterales), 198.960 imágenes | **Única candidata:** `retaining_ring`, un anillo de retención metálico (4,02 GB, uno de los archivos más grandes del set). No trae golillas. Ver abajo |
+| **Real-IAD Variety** ([Hugging Face](https://huggingface.co/datasets/Real-IAD/Real-IAD_Variety), Pattern Recognition 2026) | 160 objetos, 5 vistas (una cenital y cuatro laterales), 198.960 imágenes | **Única candidata** (descartada el 29 nov en el [ADR 0022](0022-v7-certificar-con-pocas-malas.md): no es golilla; nota del 30 nov, #15): `retaining_ring`, un anillo de retención metálico (4,02 GB, uno de los archivos más grandes del set). No trae golillas. Ver abajo |
 | Roboflow «oringdefect» (CC BY 4.0) | O-rings con clase `good` | 227 fotos en total |
 | GitHub `xika1234/automotive-seal-ring-dataset` | Sellos de ECU de auto | Solo malas, sin licencia, datos en Baidu |
 | GitHub `lonlonago/Screw-Bolt-and-Washer…` | 143 cajas de golilla mala y 367 buenas | De pago ($89), sin licencia ni fuente original, con rotaciones aumentadas |
@@ -44,7 +44,7 @@ Se buscó en Zenodo, figshare y Hugging Face (con sus API), en Kaggle (con su co
 - **No se sabe cuántas malas y buenas trae.** El promedio del set es de unas 199 piezas malas y unas 50 buenas por categoría (31.809 y 7.981 piezas en 160 categorías, sección 4.1 del paper). Si `retaining_ring` está en el promedio, pasa las 149 malas, pero con unas 50 buenas solo alcanza para ajustar con unas 17 y calibrar con 33 (α = 3 %), y no quedan buenas para medir el falso rechazo. Todo esto es **no verificado** por categoría: los conteos están en `realiadvariety_jsons.zip` (2,27 MB), que pide aceptar las condiciones del set en Hugging Face.
 - **Licencia: no verificada.** El `LICENSE.txt` del set pide la misma aceptación. Pesa lo mismo que el de Real-IAD (20.850 bytes), que es CC BY-NC-SA 4.0 y «solo para investigación», pero eso no se comprobó.
 
-**Resultado: no hay un set público con 149 malas por tipo.** Ni sumando las dos golillas de MANTA (146), que además son tipos distintos y el criterio es por tipo.
+**Resultado: no se identificó un conjunto de datos público que cumpliera todos los criterios de elegibilidad definidos durante la búsqueda** (149 malas o más de un mismo tipo de golilla, con buenas del mismo montaje). *Redacción corregida el 30 nov 2026 (#15): antes decía «no hay un set público con 149 malas por tipo».* Ni sumando las dos golillas de MANTA (146), que además son tipos distintos y el criterio es por tipo.
 
 ## Opciones sin fotos propias
 | # | Opción | Qué puede decidir | Costo | Problema |
