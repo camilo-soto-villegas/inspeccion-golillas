@@ -4,7 +4,11 @@ import sys
 
 import cv2
 
+from .decision import Estado
 from .inspector import Inspector
+
+ETIQUETA = {Estado.APROBADA: "APROBADA", Estado.RETIRAR: "RETIRAR", Estado.NO_EVALUABLE: "NO EVALUABLE",
+            Estado.SIN_UMBRAL: "SIN UMBRAL"}
 
 
 def main(rutas):
@@ -18,10 +22,10 @@ def main(rutas):
             print(f"{ruta}: no se pudo leer")
             continue
         r = insp.inspeccionar(img)
-        estado = "APROBADA" if r.aprobada else "RETIRAR "
-        print(f"{estado}  {ruta}  (puntaje {r.puntaje:.1f} / umbral {r.umbral:.1f}, {r.ms_total:.0f} ms)")
+        print(f"{ETIQUETA[r.estado]:<12}  {ruta}  "
+              f"(puntaje {r.puntaje:.1f} / umbral {r.umbral:.1f}, {r.ms_total:.0f} ms)")
         for razon in r.razones:
-            print(f"          · {razon}")
+            print(f"              · {razon}")
     return 0
 
 

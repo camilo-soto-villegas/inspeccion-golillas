@@ -8,6 +8,8 @@ Protocolo (ADR 0017, fijado antes de bajar los sets de prueba), por cada tipo qu
 4. Puntaje de una pieza: el máximo de sus 5 vistas en la IA; la vista de arriba en la clásica
    (sin medir = ∞: se retira siempre y no calibra).
 5. Umbral conformal partido con α = 3 % sobre las que calibran; se retira si el puntaje lo supera.
+   Desde #2 decide `golillas.decision.estados`: una pieza con algún puntaje no finito queda no
+   evaluable y se retira, y sin umbral (∞) la fila dice «sin umbral» en vez de 0 detectadas.
 6. La prueba se corre una sola vez.
 
 Criterio: en cada tipo que decide, no detección ≤ 2 % y falsas ≤ 5 % (clase «aceptable» del
@@ -44,7 +46,7 @@ from matplotlib import pyplot as plt
 
 from golillas import conjuntos
 from golillas.datos import RAIZ
-from golillas.decision import clase_aiag, ic_exacto, umbral_conformal
+from golillas.decision import Estado, clase_aiag, estados, ic_exacto, retiradas, umbral_conformal
 from golillas.metodos import EXPLICA, FAMILIA, METODOS, crear
 from golillas.metodos.clasica import leer_perfil, perfil
 
@@ -101,14 +103,24 @@ def latencias(met, nombre, piezas):
     return ms, gpu
 
 
-def metricas(y, s, u):
-    retira = s > u
+SIN_UMBRAL = "sin umbral"  # clase_aiag de una fila sin umbral: no hay decisión que contar (#2)
+TASAS = ("no_deteccion", "no_deteccion_lo", "no_deteccion_hi", "falsa_alarma", "falsa_alarma_lo", "falsa_alarma_hi",
+         "sensibilidad", "especificidad", "precision", "f1", "efectividad")
+
+
+def metricas(y, s, est):
+    """Conteos y tasas con los estados de decisión (#2); el AUC usa los puntajes y no depende del umbral."""
+    a_lo, a_hi = auc_ic(y, s)
+    if any(e is Estado.SIN_UMBRAL for e in est):
+        return dict(malas=np.nan, n_malas=int(y.sum()), falsas=np.nan, n_buenas=int((~y).sum()),
+                    **dict.fromkeys(TASAS, np.nan), clase_aiag=SIN_UMBRAL, auc=auc(y, s), auc_lo=float(a_lo),
+                    auc_hi=float(a_hi))
+    retira = retiradas(est)
     tp, fn = int((retira & y).sum()), int((~retira & y).sum())
     fp, tn = int((retira & ~y).sum()), int((~retira & ~y).sum())
     nm, nb = tp + fn, fp + tn
     lo_nd, hi_nd = ic_exacto(fn, nm)
     lo_fa, hi_fa = ic_exacto(fp, nb)
-    a_lo, a_hi = auc_ic(y, s)
     prec = tp / (tp + fp) if tp + fp else np.nan
     sens = tp / nm
     return dict(malas=tp, n_malas=nm, falsas=fp, n_buenas=nb, no_deteccion=fn / nm, no_deteccion_lo=lo_nd,
@@ -152,20 +164,21 @@ def evaluar(conjunto, per, decide, metodos=METODOS):
             gc.collect()
             torch.cuda.empty_cache()
             continue
-        s = S.max(1)
+        s, est = S.max(1), estados(S, u)
+        retira, sin_umbral = retiradas(est), any(e is Estado.SIN_UMBRAL for e in est)
         info = dict(getattr(met, "info", {}))
         if fam == "clasica":
             info["sin_medir_ajusta"] = met.sin_medir
-        T.append({**base, "aplica": True, "umbral": u, **metricas(y, s, u), "ms_cpu": ms_cpu, "ms_gpu": ms_gpu,
+        T.append({**base, "aplica": True, "umbral": u, **metricas(y, s, est), "ms_cpu": ms_cpu, "ms_gpu": ms_gpu,
                   "piezas_min_cpu": 60_000 / ms_cpu if ms_cpu else np.nan, "s_total": time.time() - t1,
                   "info": json.dumps(info, default=float)})
-        for p, si, fila in zip(pr, s, S):
+        for p, si, ri, fila in zip(pr, s, retira, S):
             P.append(dict(conjunto=conjunto, metodo=nombre, pieza=p.id, mala=p.mala, defecto=p.defecto, s=float(si),
-                          umbral=u, retira=bool(si > u), **{f"s_v{k}": float(v) for k, v in enumerate(fila)}))
+                          umbral=u, retira=bool(ri), **{f"s_v{k}": float(v) for k, v in enumerate(fila)}))
         for d in sorted({p.defecto for p in pr if p.mala}):
             m = np.array([p.defecto == d for p in pr])
             D.append(dict(conjunto=conjunto, metodo=nombre, defecto=d, n=int(m.sum()),
-                          detectadas=int((s[m] > u).sum())))
+                          detectadas=np.nan if sin_umbral else int(retira[m].sum())))
         if S.shape[1] > 1:
             V += [dict(conjunto=conjunto, metodo=nombre, vista=k, auc=auc(y, S[:, k])) for k in range(S.shape[1])]
         r = T[-1]
@@ -283,7 +296,8 @@ def control():
     u = umbral_conformal(pc.puntaje(sel(idx["calibra"])), ALFA)
     s, y = pc.puntaje(sel(med)), R.mala.values[med].astype(bool)
     E = pd.read_csv(RESULTADOS / "e12_candidatos.csv", index_col=0).loc["patchcore_l2+l3_fijo"]
-    r = dict(e13=dict(malas=int((s[y] > u).sum()), falsas=int((s[~y] > u).sum())),
+    retira = retiradas(estados(s, u))
+    r = dict(e13=dict(malas=int(retira[y].sum()), falsas=int(retira[~y].sum())),
              e12=dict(malas=int(E.kaggle_malas), falsas=int(E.kaggle_falsas)),
              n=dict(ajusta=len(idx["ajusta"]), calibra=len(idx["calibra"]), mide=len(med)))
     r["igual"] = r["e13"] == r["e12"]

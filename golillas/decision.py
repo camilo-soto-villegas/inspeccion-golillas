@@ -9,9 +9,14 @@ Alcance (ADR 0020, docs/valores.md filas 39 y 40): `modelos()`, `Tolerancias` y 
 `Mahalanobis` son de las versiones 1 a 4 (e06 a e11 y el inspector de calibracion.json), que
 reproducen los ADR 0011 a 0014. Desde e13 deciden `umbral_conformal`, `ic_exacto` y `clase_aiag`;
 la clásica usa solo la distancia de `Mahalanobis`, y su umbral `t` no se usa.
+
+Qué se hace con cada pieza lo dice `estados` (#2), la misma regla en el inspector y en e13: solo
+`Estado.APROBADA` deja pasar una pieza; sin medir, con NaN o sin umbral, nunca se aprueba.
 """
 
 from __future__ import annotations
+
+from enum import StrEnum
 
 import numpy as np
 from scipy.stats import chi2, f
@@ -105,12 +110,63 @@ def umbral_conformal(puntajes, alfa: float) -> float:
     Es el puntaje número ⌈(n+1)(1−α)⌉ de las n buenas de calibración, ordenadas de menor a mayor.
     Las buenas de calibración no pueden haber ajustado el modelo. Si una buena nueva viene del
     mismo montaje y lote, supera el umbral con probabilidad ≤ α. Si α < 1/(n+1), el umbral no
-    existe y se devuelve ∞ (no se retira nada). Los puntajes no finitos no calibran.
+    existe y se devuelve ∞: `estados` lo marca SIN_UMBRAL y ninguna pieza se aprueba (#2). Los
+    puntajes no finitos no calibran.
     """
     s = np.sort(np.asarray(puntajes, float))
     s = s[np.isfinite(s)]
     k = int(np.ceil((len(s) + 1) * (1 - alfa) - 1e-9))
     return float(s[k - 1]) if 1 <= k <= len(s) else float("inf")
+
+
+class Estado(StrEnum):
+    """Qué hace la línea con una pieza (#2). Solo APROBADA deja pasar la pieza.
+
+    - APROBADA: todos los puntajes son finitos y el mayor no supera el umbral.
+    - RETIRAR: el mayor puntaje supera el umbral.
+    - NO_EVALUABLE: algún puntaje no es finito (la pieza no se pudo medir, o una vista dio NaN).
+      Se retira y va a revisión: un error de medición nunca se convierte en aprobación.
+    - SIN_UMBRAL: el umbral no es finito (la calibración no lo pudo fijar). El inspector no puede
+      decidir y nada se aprueba; las tablas lo informan como «sin umbral», no como 0 detectadas.
+    """
+
+    APROBADA = "aprobada"
+    RETIRAR = "retirar"
+    NO_EVALUABLE = "no_evaluable"
+    SIN_UMBRAL = "sin_umbral"
+
+    @property
+    def retira(self) -> bool:
+        return self is not Estado.APROBADA
+
+
+def estados(puntajes, umbral) -> np.ndarray:
+    """Estado de cada pieza (arreglo de `Estado`).
+
+    `puntajes`: un puntaje por pieza (1-D) o una fila por pieza y una columna por vista (2-D).
+    Se decide en este orden: umbral no finito → SIN_UMBRAL; algún puntaje no finito → NO_EVALUABLE;
+    el mayor puntaje > umbral → RETIRAR; si no, APROBADA. Así ni ∞ > ∞ ni NaN > u aprueban una pieza.
+    """
+    S = np.asarray(puntajes, float)
+    S = S.reshape(1, 1) if S.ndim == 0 else S[:, None] if S.ndim == 1 else S
+    u = float(umbral)
+    finito = np.isfinite(S).all(1) & (S.shape[1] > 0)
+    mayor = np.max(np.where(np.isfinite(S), S, -np.inf), axis=1, initial=-np.inf)
+    e = np.empty(len(S), dtype=object)  # uno por uno: np.full convertiría el Estado en texto plano
+    for i, (ok, m) in enumerate(zip(finito, mayor)):
+        e[i] = (Estado.SIN_UMBRAL if not np.isfinite(u) else Estado.NO_EVALUABLE if not ok
+                else Estado.RETIRAR if m > u else Estado.APROBADA)
+    return e
+
+
+def estado(puntajes_vistas, umbral) -> Estado:
+    """Estado de una sola pieza con los puntajes de sus vistas (o con su único puntaje)."""
+    return estados(np.ravel(np.asarray(puntajes_vistas, float))[None, :], umbral)[0]
+
+
+def retiradas(est) -> np.ndarray:
+    """True en cada pieza que no se aprueba."""
+    return np.array([e.retira for e in est], bool)
 
 
 def mahalanobis_desde(par: dict, X) -> np.ndarray:
