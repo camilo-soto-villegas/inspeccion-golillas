@@ -2,6 +2,8 @@
 
 **Estado:** propuesta, pedida por Camilo el 29 nov 2026 · **Fecha:** 2026-11-29 · **Nivel:** N0 (objetivo de la v7) · No toca la corrida de e13 ni el criterio del [ADR 0017](0017-n0-v2-estado-del-arte.md) · Reemplaza la meta de la [v6](0019-v6-metodo-de-seleccion.md) (decidir con una prueba sellada de 149 malas), pero conserva su embudo y el protocolo D3 del falso rechazo ([ADR 0021](0021-v6-datos-sin-fotos-propias.md))
 
+> **Nota del 30 nov 2026 ([#4](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/4)):** este ADR dice «certificar» donde solo hay una demostración estadística. Desde el [ADR 0024](0024-v8-demostrar-cumplimiento-y-alcance.md) se dice **demostrar cumplimiento**, con su definición: una cota unilateral del 95 % en una prueba sellada de una población declarada. Certificar exigiría además R&R, metrología, el mecanismo de rechazo y estabilidad, y el repo no lo hace. El nombre del archivo se conserva para no romper los enlaces.
+
 ## Contexto: el problema real que apareció
 La v5 y la v6 buscaban un inspector que cumpliera el criterio «aceptable» del AIAG: no detectar como máximo el 2 % de las malas y retirar como máximo el 5 % de las buenas. Para **demostrar** el 2 % con 95 % de confianza hacen falta **149 malas de un mismo tipo, sin perder ninguna**. Esta es la cuenta de cero fallas: (1 − 0,02)^149 ≤ 0,05.
 

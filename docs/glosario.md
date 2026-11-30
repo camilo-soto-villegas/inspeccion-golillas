@@ -24,3 +24,10 @@
 | **PatchCore** | Detección de anomalías con una red neuronal: guarda trozos de imágenes buenas y marca lo que no se parece a ninguno. |
 
 Volver al [índice](README.md).
+| **Demostrar cumplimiento** | Que la cota superior unilateral del 95 % de una tasa de error, medida en una prueba sellada de una población declarada, quede bajo el requisito ([ADR 0024](adr/0024-v8-demostrar-cumplimiento-y-alcance.md)). No es certificar: eso exigiría además R&R, metrología y estabilidad. |
+| **Cota unilateral del 95 %** | El valor que la tasa real no supera con 95 % de confianza. Con 0 perdidas de 149 queda en 1,99 %; de ahí sale el 149. |
+| **Plan (n, c)** | Revisar n malas y aceptar el inspector si pierde c o menos. El 149 es el plan con c = 0. |
+| **Curva OC** | La probabilidad de que un inspector pase un plan, según su no detección real. Muestra el riesgo del cliente y el del fabricante. |
+| **Riesgo del cliente y del fabricante** | Aceptar un inspector que no cumple, y rechazar uno que sí cumple. |
+| **SPRT calibrado** | La prueba secuencial con límites ajustados para que sus riesgos reales, calculados de forma exacta, no pasen de los nominales. |
+| **No evaluable / sin umbral** | Estados de decisión ([#2](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/2)): una pieza que no se pudo medir, o un inspector sin umbral calibrado. En ninguno de los dos se aprueba la pieza. |
