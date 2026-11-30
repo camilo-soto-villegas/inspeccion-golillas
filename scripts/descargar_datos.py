@@ -87,6 +87,17 @@ FUENTES = {
         archivos=2360,  # 2.072 + 144 + 72 piezas y 72 máscaras
         arbol_sha256="54b60b6a63940f6fcdc5e58eb95e689f1ff79163757e66d0ea182fa24f9b148b",  # fijada el 28 nov 2026
     ),
+    "manta_completa_red_tablet": dict(  # prueba de la guía (ADR 0024, sección 4); OK de Camilo el 30 nov 2026
+        url="https://ndownloader.figshare.com/files/50912811",
+        bytes=2_960_599_048,
+        md5="0fdd02ede1f5c22f94d4257ee337f824",
+        sha256=None,  # se fija al bajarla
+        licencia="CC BY-NC-SA 4.0 (página del proyecto; figshare marca CC BY 4.0: se respeta la más restrictiva)",
+        fuente="https://figshare.com/articles/dataset/manta-medicine-yellow_tablet_red_tablet_coated_tablet_capsule/27934929",
+        formato="tar.gz",
+        archivos=5223,  # 2.865 + 1.186 + 586 piezas y 586 máscaras, según la tabla I del suplementario
+        arbol_sha256=None,  # se fija al bajarla
+    ),
     "roboflow_massmep_washers": dict(
         manual=True,  # pide cuenta: se exporta a mano en formato COCO (Camilo, 27 nov 2026)
         url="https://universe.roboflow.com/massmep/washer-defects-3usoj",
