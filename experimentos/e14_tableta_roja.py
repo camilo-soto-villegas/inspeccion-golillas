@@ -18,8 +18,9 @@ Las piezas se decodifican por bloques: 1.000 piezas con 5 vistas no caben juntas
 
 Uso (en norea-node, entorno golillas-sota-venv; mirar `nvidia-smi` antes):
     python experimentos/e14_tableta_roja.py --perfil   # perfil de la clásica, solo con las que ajustan
-    python experimentos/e14_tableta_roja.py --humo     # humo SIN la prueba: 40 ajustan, 40 calibran y 40
-                                                       # que calibran hacen de prueba (todas buenas)
+    python experimentos/e14_tableta_roja.py --humo     # humo SIN la prueba: 40 ajustan, 200 calibran y 60
+                                                       # que calibran hacen de prueba; la mitad se rotula
+                                                       # «mala» de mentira, solo para recorrer el código
     python experimentos/e14_tableta_roja.py            # la corrida única; se niega a correr dos veces
 Escribe resultados/tableta_roja_{metodos,puntajes,por_defecto}.csv y tableta_roja.json (_humo en el humo).
 """
@@ -49,7 +50,7 @@ BLOQUE = 200  # piezas decodificadas a la vez
 MAX_PERDIDAS, MAX_RETIRADAS = 5, 46  # ADR 0024, sección 4: de 586 malas y de 1.186 buenas
 N_MALAS, N_BUENAS = 586, 1186
 P0, P1, A, B, N_FIJA, C_FIJA = 0.005, 0.02, 4.48, -5.18, 523, 5
-N_HUMO = 40
+N_HUMO, N_HUMO_CAL, N_HUMO_PR = 40, 200, 60  # con 200 que calibran α' > 1/(n + 1): hay umbral
 
 
 def filas(grupo, n=None, semilla=0):
@@ -90,8 +91,10 @@ def main():
     sprt = sprt_pre_registrado()
     if HUMO:
         aj = filas("ajusta", N_HUMO)
-        cal2 = filas("calibra", 2 * N_HUMO)
-        ca, pr = cal2[:N_HUMO], cal2[N_HUMO:]  # la prueba sellada no se toca en el humo
+        cal2 = filas("calibra", N_HUMO_CAL + N_HUMO_PR)
+        ca, pr = cal2[:N_HUMO_CAL], [dict(r) for r in cal2[N_HUMO_CAL:]]  # la prueba sellada no se toca
+        for r in pr[::2]:
+            r["clase"], r["defecto"] = "mala", "de_mentira"
         per = perfil(C, conjuntos.piezas_de(C, aj, "ajusta"))
     else:
         aj, ca, pr = filas("ajusta"), filas("calibra"), filas("prueba")

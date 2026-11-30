@@ -1,0 +1,18 @@
+{
+ "cumplen": [],
+ "demostrado": false,
+ "alfa": 0.03,
+ "max_perdidas": 5,
+ "max_retiradas": 46,
+ "sprt": {
+  "p0": 0.005,
+  "p1": 0.02,
+  "a": 4.48,
+  "b": -5.18,
+  "n_max": 523,
+  "c_max": 5
+ },
+ "minutos": 21.7,
+ "dispositivo": "NVIDIA GeForce GTX 1060 6GB",
+ "humo": true
+}
