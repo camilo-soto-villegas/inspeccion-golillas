@@ -91,12 +91,12 @@ FUENTES = {
         url="https://ndownloader.figshare.com/files/50912811",
         bytes=2_960_599_048,
         md5="0fdd02ede1f5c22f94d4257ee337f824",
-        sha256=None,  # se fija al bajarla
+        sha256="2474fe32165ecf58734c4eb378b151fa349f068db70990f5db3382b125ebff2a",  # fijada el 30 nov 2026
         licencia="CC BY-NC-SA 4.0 (página del proyecto; figshare marca CC BY 4.0: se respeta la más restrictiva)",
         fuente="https://figshare.com/articles/dataset/manta-medicine-yellow_tablet_red_tablet_coated_tablet_capsule/27934929",
         formato="tar.gz",
         archivos=5223,  # 2.865 + 1.186 + 586 piezas y 586 máscaras, según la tabla I del suplementario
-        arbol_sha256=None,  # se fija al bajarla
+        arbol_sha256="792a8cae9d57f32a032166bfb51334dafbd1024872a34bbffb759efd9248db86",  # fijada el 30 nov 2026
     ),
     "roboflow_massmep_washers": dict(
         manual=True,  # pide cuenta: se exporta a mano en formato COCO (Camilo, 27 nov 2026)
