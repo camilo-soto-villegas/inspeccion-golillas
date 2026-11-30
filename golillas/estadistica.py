@@ -180,3 +180,41 @@ def calibrar_sprt(p0, p1, alfa=0.05, beta=0.05, paso=0.01, n_max=None, c_max=Non
         if con(a, b).exacto(p1)[0] > beta:
             b -= paso * bisecar(lambda k, a0=a, b0=b: con(a0, b0 - paso * k).exacto(p1)[0] <= beta, 0, tope)
     raise RuntimeError("no se calibró en 50 vueltas")
+
+
+# ---------------------------------------------------------------- falso rechazo con no medidas (#7)
+def alfa_con_no_medidas(alfa: float, no_medidas: int, n: int, confianza: float = 0.95) -> float:
+    """α para el umbral conformal de las buenas medibles, de modo que el falso rechazo TOTAL no pase de alfa.
+
+    El umbral conformal garantiza P(retirar | medida) ≤ α' solo para las buenas que se pudieron medir;
+    las no medidas se retiran siempre (#2). El total es q + (1 − q)·α', con q la fracción de buenas no
+    medibles. Con q acotada por su cota unilateral (no_medidas de n buenas de calibración), α' =
+    (alfa − q)/(1 − q) deja el total ≤ alfa con la confianza dada. Si q ≥ alfa no hay α' posible y
+    devuelve 0: el umbral conformal sale ∞, y ninguna pieza se aprueba (sin umbral).
+    """
+    q = cota_superior(no_medidas, n, confianza)
+    return max(0.0, (alfa - q) / (1 - q)) if q < 1 else 0.0
+
+
+def falso_rechazo(estados_buenas, confianza: float = 0.95) -> dict:
+    """Falso rechazo de un grupo de buenas, separado por fuente y total, cada uno con su cota unilateral.
+
+    - por medición: las no evaluables (sin medir o con NaN);
+    - por decisión: las medibles que superan el umbral;
+    - total: todas las que no se aprueban. Es el que se compara con el 5 % (#7).
+    Sin umbral no hay decisión que contar: devuelve solo n y sin_umbral = True.
+    """
+    from .decision import Estado
+
+    est = list(estados_buenas)
+    n = len(est)
+    if any(e is Estado.SIN_UMBRAL for e in est):
+        return dict(n=n, sin_umbral=True)
+    ne = sum(e is Estado.NO_EVALUABLE for e in est)
+    dec = sum(e is Estado.RETIRAR for e in est)
+    medibles = n - ne
+    return dict(n=n, sin_umbral=False, no_evaluables=ne, retiradas_por_decision=dec, retiradas=ne + dec,
+                tasa_medicion=ne / n if n else float("nan"), cota_medicion=cota_superior(ne, n, confianza),
+                tasa_decision=dec / medibles if medibles else float("nan"),
+                cota_decision=cota_superior(dec, medibles, confianza),
+                tasa_total=(ne + dec) / n if n else float("nan"), cota_total=cota_superior(ne + dec, n, confianza))

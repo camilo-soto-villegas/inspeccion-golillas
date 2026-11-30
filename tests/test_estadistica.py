@@ -115,3 +115,60 @@ def test_con_limites_muy_abiertos_el_sprt_es_la_prueba_fija():
     for p in (0.01, 0.02, 0.05):
         assert s.exacto(p)[0] == pytest.approx(p_aceptar(386, 12, p), abs=1e-12)
         assert s.exacto(p)[1] == pytest.approx(386)
+
+
+# ---------------------------------------------------------------- falso rechazo con no medidas (#7)
+def _fr(p_nm, alfa_umbral_de, reps=3000, n_cal=300, semilla=0):
+    """(falso rechazo total esperado de una buena nueva, fracción de calibraciones sin umbral).
+
+    Puntajes normales; el promedio es sobre las calibraciones con umbral (sin umbral no se aprueba nada).
+    """
+    from scipy.stats import norm
+
+    from golillas.decision import umbral_conformal
+
+    rng = np.random.default_rng(semilla)
+    fr, sin = [], 0
+    for _ in range(reps):
+        no_med = rng.random(n_cal) < p_nm
+        u = umbral_conformal(np.where(no_med, np.inf, rng.normal(size=n_cal)), alfa_umbral_de(int(no_med.sum()), n_cal))
+        if np.isfinite(u):
+            fr.append(p_nm + (1 - p_nm) * norm.sf(u))
+        else:
+            sin += 1
+    return float(np.mean(fr)) if fr else float("nan"), sin / reps
+
+
+def test_sin_corregir_las_no_medidas_el_falso_rechazo_pasa_del_5():
+    """El ejemplo de #7: con 4 % sin medir y el umbral al 3 %, el total pasa del 5 % (sale 6,65 %)."""
+    assert _fr(0.04, lambda ne, n: 0.03)[0] > 0.06
+
+
+def test_con_alfa_corregido_el_falso_rechazo_total_queda_bajo_el_5():
+    from golillas.estadistica import alfa_con_no_medidas
+
+    for p_nm in (0.0, 0.01, 0.03):
+        fr, _ = _fr(p_nm, lambda ne, n: alfa_con_no_medidas(0.05, ne, n))
+        assert fr <= 0.05, p_nm
+
+
+def test_si_no_hay_umbral_que_cumpla_queda_sin_umbral():
+    """Con 3 % sin medir y 300 buenas, la cota de las no medidas suele pasar del 5 %: no se promete nada."""
+    from golillas.estadistica import alfa_con_no_medidas
+
+    assert _fr(0.03, lambda ne, n: alfa_con_no_medidas(0.05, ne, n))[1] > 0.5
+    assert alfa_con_no_medidas(0.05, 30, 300) == 0.0  # 10 % sin medir
+    q = cota_superior(0, 10_000)
+    assert alfa_con_no_medidas(0.05, 0, 10_000) == pytest.approx((0.05 - q) / (1 - q))
+
+
+def test_falso_rechazo_separa_medicion_y_decision():
+    from golillas.decision import Estado
+    from golillas.estadistica import falso_rechazo
+
+    est = [Estado.APROBADA] * 90 + [Estado.RETIRAR] * 6 + [Estado.NO_EVALUABLE] * 4
+    r = falso_rechazo(est)
+    assert (r["no_evaluables"], r["retiradas_por_decision"], r["retiradas"]) == (4, 6, 10)
+    assert r["tasa_total"] == pytest.approx(0.10) and r["tasa_decision"] == pytest.approx(6 / 96)
+    assert r["cota_total"] == pytest.approx(cota_superior(10, 100))
+    assert falso_rechazo([Estado.SIN_UMBRAL] * 3) == dict(n=3, sin_umbral=True)
