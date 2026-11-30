@@ -146,6 +146,25 @@ class SPRT:
         trunca = float(abiertos.sum())
         return acepta + float(abiertos[: self.c_max + 1].sum()), n_esp + self.n_max * trunca, trunca
 
+    def recorrer(self, perdidas) -> tuple[str, int, int]:
+        """Pasa malas reales en orden (True = perdida): (decisión, malas usadas, perdidas hasta ahí).
+
+        La decisión es «acepta» o «rechaza»; si se llega a n_max sin cruzar un límite, decide la
+        prueba fija (c_max perdidas o menos acepta). Si las malas se acaban antes, «sin decisión».
+        """
+        zp, zd = math.log(self.p1 / self.p0), math.log((1 - self.p1) / (1 - self.p0))
+        llr, d, n = 0.0, 0, 0
+        for n, perdida in enumerate(perdidas, start=1):
+            d += bool(perdida)
+            llr += zp if perdida else zd
+            if llr >= self.a:
+                return "rechaza", n, d
+            if llr <= self.b:
+                return "acepta", n, d
+            if n == self.n_max:
+                return ("acepta" if d <= self.c_max else "rechaza"), n, d
+        return "sin decisión", n, d
+
     def riesgos(self) -> tuple[float, float]:
         """(α real: rechazar si p = p0, β real: aceptar si p = p1), exactos."""
         return 1 - self.exacto(self.p0)[0], self.exacto(self.p1)[0]

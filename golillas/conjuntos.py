@@ -2,7 +2,10 @@
 
 Una pieza es una golilla: un id, sus vistas (imágenes BGR uint8), si es mala, su defecto y su
 grupo (ajusta, calibra o prueba). En MANTA cada PNG de 1.280 × 256 trae 5 vistas de 256 × 256
-lado a lado; los demás sets traen una vista por pieza.
+lado a lado; los demás sets traen una vista por pieza. En la MANTA completa (la tableta roja del
+ADR 0024) cada PNG mide unos 1.770 × 357: el ancho es múltiplo de 5 pero las vistas no son
+cuadradas, así que se corta en quintos y cada vista se lleva a 256 × 256 con INTER_AREA, el tamaño
+de la MANTA Tiny.
 
 - `sellado`: MANTA y Roboflow, desde lo sellado en data/sellos/. Cada archivo se comprueba contra
   su huella antes de abrirlo (golillas.sello.cargar).
@@ -25,6 +28,7 @@ from golillas.datos import RESULTADOS
 
 LADO_MAX = 1024  # px: las fotos más grandes (renuka-p trae 4.024 × 3.036) se reducen al cargarlas (INTER_AREA)
 VISTAS_MANTA = 5
+LADO_TINY = 256  # px: lado de cada vista en la MANTA Tiny; la MANTA completa se reduce a este lado
 KAGGLE = sello.PUBLICO / "kaggle_simplified_washers" / "simplified-washers-for-anomaly-detection"
 EDGE_IMPULSE = sello.PUBLICO / "edge_impulse_flat_washers"
 
@@ -57,6 +61,16 @@ def vistas_manta(img: np.ndarray) -> list[np.ndarray]:
     return [img[:, k * alto : (k + 1) * alto].copy() for k in range(VISTAS_MANTA)]
 
 
+def vistas_completa(img: np.ndarray, lado: int = LADO_TINY) -> list[np.ndarray]:
+    """Las 5 vistas de un PNG de la MANTA completa, cada una a lado × lado con INTER_AREA (ADR 0024)."""
+    alto, ancho = img.shape[:2]
+    if ancho % VISTAS_MANTA:
+        raise ValueError(f"el ancho {ancho} no se divide en {VISTAS_MANTA} vistas")
+    w = ancho // VISTAS_MANTA
+    return [cv2.resize(img[:, k * w : (k + 1) * w], (lado, lado), interpolation=cv2.INTER_AREA)
+            for k in range(VISTAS_MANTA)]
+
+
 def submuestra(filas: list, n: int | None, semilla: int = 0) -> list:
     """n filas al azar (semilla fija), en su orden original; todas si n es None o no alcanza."""
     if n is None or n >= len(filas):
@@ -65,6 +79,8 @@ def submuestra(filas: list, n: int | None, semilla: int = 0) -> list:
 
 
 def raiz_de(conjunto: str) -> Path:
+    if conjunto == sello.TABLETA:
+        return sello.TABLETA_RAIZ
     return sello.PUBLICO / (sello.MANTA if conjunto.startswith("manta_") else conjunto)
 
 
@@ -72,8 +88,21 @@ def sellado(conjunto: str, grupo: str, n: int | None = None, semilla: int = 0,
             raiz: Path | None = None, destino: Path = sello.SELLOS) -> list[Pieza]:
     """Piezas selladas de un conjunto («manta_red_washer», «roboflow_saksit_metal_washer», …)."""
     filas = submuestra(sello.cargar(conjunto, grupo, raiz or raiz_de(conjunto), destino), n, semilla)
-    manta = conjunto.startswith("manta_")
-    return [Pieza(r["pieza"], vistas_manta(leer(r["ruta"], reducir=False)) if manta else [leer(r["ruta"])],
+    return piezas_de(conjunto, filas, grupo)
+
+
+def piezas_de(conjunto: str, filas: list[dict], grupo: str) -> list[Pieza]:
+    """Decodifica las filas ya comprobadas por `sello.cargar` (sirve para cargar por bloques)."""
+    if conjunto == sello.TABLETA:
+        def vistas(r):
+            return vistas_completa(leer(r["ruta"], reducir=False))
+    elif conjunto.startswith("manta_"):
+        def vistas(r):
+            return vistas_manta(leer(r["ruta"], reducir=False))
+    else:
+        def vistas(r):
+            return [leer(r["ruta"])]
+    return [Pieza(r["pieza"], vistas(r),
                   r["clase"] == "mala",
                   r["defecto"], grupo) for r in filas]
 

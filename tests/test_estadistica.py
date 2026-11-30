@@ -1,5 +1,7 @@
 """Pruebas de golillas/estadistica.py con valores conocidos (#5, #6 y #32)."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -172,3 +174,17 @@ def test_falso_rechazo_separa_medicion_y_decision():
     assert r["tasa_total"] == pytest.approx(0.10) and r["tasa_decision"] == pytest.approx(6 / 96)
     assert r["cota_total"] == pytest.approx(cota_superior(10, 100))
     assert falso_rechazo([Estado.SIN_UMBRAL] * 3) == dict(n=3, sin_umbral=True)
+
+
+def test_recorrer_cruza_limites_y_trunca_en_la_prueba_fija():
+    from golillas import estadistica
+
+    s = estadistica.SPRT(0.005, 0.02, 4.48, -5.18, 523, 5)
+    zd = math.log(0.98 / 0.995)
+    n_acepta = math.ceil(-5.18 / zd)  # sin perdidas, acepta al cruzar b
+    assert s.recorrer([False] * 600) == ("acepta", n_acepta, 0)
+    assert s.recorrer([True] * 10)[0] == "rechaza"
+    assert s.recorrer([False] * 10) == ("sin decisión", 10, 0)
+    largo = estadistica.SPRT(0.005, 0.02, 99, -99, 523, 5)  # sin límites: decide la prueba fija
+    assert largo.recorrer([True] * 5 + [False] * 600) == ("acepta", 523, 5)
+    assert largo.recorrer([True] * 6 + [False] * 600) == ("rechaza", 523, 6)

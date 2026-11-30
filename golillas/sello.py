@@ -279,7 +279,8 @@ def verificar(conjunto: str, raiz: Path, carpetas: list[str] | None = None, dest
     n = {g: len(cargar(conjunto, g, raiz, destino)) for g in grupos_de(conjunto, destino)}
     if carpetas is None:
         return n
-    selladas = {r[c] for g in grupos_de(conjunto, destino) for r in leer(conjunto, g, destino) for c in ("archivo", "mascara") if r[c]}
+    selladas = {r[c] for g in grupos_de(conjunto, destino) for r in leer(conjunto, g, destino)
+                for c in ("archivo", "mascara") if r[c]}
     hay = {p.relative_to(raiz).as_posix() for c in carpetas for p in (raiz / c).rglob("*")
            if p.is_file() and p.name != ".DS_Store"}
     if hay != selladas:

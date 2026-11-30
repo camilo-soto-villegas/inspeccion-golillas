@@ -50,3 +50,14 @@ def test_leer_reduce_las_fotos_grandes(tmp_path):
 def test_submuestra_es_fija_y_conserva_el_orden():
     a = conjuntos.submuestra(list(range(100)), 10, semilla=3)
     assert a == sorted(a) and a == conjuntos.submuestra(list(range(100)), 10, semilla=3) and len(a) == 10
+
+
+def test_vistas_completa_corta_en_quintos_y_reduce_a_256():
+    import numpy as np
+
+    img = np.zeros((357, 1770, 3), np.uint8)
+    for k in range(5):
+        img[:, k * 354 : (k + 1) * 354] = 40 * k
+    v = conjuntos.vistas_completa(img)
+    assert len(v) == 5 and all(x.shape == (256, 256, 3) for x in v)
+    assert [int(x.mean()) for x in v] == [0, 40, 80, 120, 160]

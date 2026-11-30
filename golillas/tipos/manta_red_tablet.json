@@ -1,0 +1,52 @@
+{
+ "conjunto": "manta_red_tablet",
+ "n_ajusta": 289,
+ "vistas": 5,
+ "vista_arriba": 0,
+ "invertir": false,
+ "escala": 0.39807614020512583,
+ "mide": 0.0,
+ "clasica_aplica": false,
+ "por_vista": [
+  {
+   "vista": 0,
+   "invertir": false,
+   "radio_mediano_px": 125.60411175167482,
+   "escala": 0.39807614020512583,
+   "mide": 0.0,
+   "excentricidad_mediana": Infinity
+  },
+  {
+   "vista": 1,
+   "invertir": false,
+   "radio_mediano_px": 126.17554817587396,
+   "escala": 0.3962732932240235,
+   "mide": 0.0,
+   "excentricidad_mediana": Infinity
+  },
+  {
+   "vista": 2,
+   "invertir": false,
+   "radio_mediano_px": 124.984229663064,
+   "escala": 0.40005047144580885,
+   "mide": 0.0,
+   "excentricidad_mediana": Infinity
+  },
+  {
+   "vista": 3,
+   "invertir": false,
+   "radio_mediano_px": 125.37455403521064,
+   "escala": 0.3988050078005288,
+   "mide": 0.0,
+   "excentricidad_mediana": Infinity
+  },
+  {
+   "vista": 4,
+   "invertir": false,
+   "radio_mediano_px": 125.62945150979085,
+   "escala": 0.3979958473041911,
+   "mide": 0.0,
+   "excentricidad_mediana": Infinity
+  }
+ ]
+}
