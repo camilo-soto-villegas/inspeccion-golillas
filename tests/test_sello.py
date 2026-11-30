@@ -121,3 +121,25 @@ def test_roboflow_la_pieza_es_la_foto_y_las_malas_de_entrenamiento_no_se_usan(tm
     n = sello.sellar_roboflow("falso", raiz, tmp_path / "sellos")
     assert n == {"ajusta": 1, "calibra": 1, "prueba": 2}
     assert sello.verificar("falso", raiz, destino=tmp_path / "sellos") == n
+
+
+def test_partir_toma_cuotas_de_la_misma_permutacion_y_deja_el_resto_en_reserva():
+    nombres = [f"p{i:04d}" for i in range(2865)]
+    grupos = sello.partir(nombres, sello.TABLETA_TAMANOS)
+    perm = np.random.default_rng(0).permutation(2865)
+    assert {n for n, g in zip(nombres, grupos) if g == "ajusta"} == {nombres[i] for i in perm[:289]}
+    assert {n for n, g in zip(nombres, grupos) if g == "calibra"} == {nombres[i] for i in perm[289:1289]}
+    assert grupos.count(sello.RESERVA) == 2865 - 1289
+    assert sello.mitades(nombres[:578]) == sello.partir(nombres[:578], dict(ajusta=289, calibra=578))
+
+
+def test_el_sello_de_la_tableta_deja_reserva_y_se_verifica(tmp_path, monkeypatch):
+    raiz = _manta(tmp_path / "datos", tipo="red_tablet") / "mechanics"  # la completa no trae «mechanics/»
+    monkeypatch.setattr(sello, "TABLETA_ESPERADO", ESPERADO)
+    monkeypatch.setattr(sello, "TABLETA_TAMANOS", dict(ajusta=2, calibra=3))
+    n = sello.sellar_tableta(raiz, tmp_path / "sellos")
+    assert n == {"ajusta": 2, "calibra": 3, "prueba": 7, "reserva": 5}
+    assert sello.verificar(sello.TABLETA, raiz, ["red_tablet"], tmp_path / "sellos") == n
+    with pytest.raises(ValueError, match="tabla I"):
+        monkeypatch.setattr(sello, "TABLETA_ESPERADO", dict(ESPERADO, malas=4))
+        sello.sellar_tableta(raiz, tmp_path / "otros")

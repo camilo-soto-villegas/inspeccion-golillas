@@ -7,6 +7,9 @@ Uso:  python scripts/sellar.py manta
       python scripts/sellar.py roboflow
           Lo mismo con los tres sets de Roboflow (la pieza es la foto; las malas de train y valid no
           se usan) e imprime la regla de tamaño: si un set no la pasa, solo informa.
+      python scripts/sellar.py tableta
+          La tableta roja de la MANTA completa (ADR 0024, sección 4): 289 ajustan y 1.000 calibran
+          (la misma permutación, semilla 0) y el resto queda en reserva.csv, sellado y sin uso.
       python scripts/sellar.py verificar
           Revisa las huellas de todo lo sellado y que no sobre ni falte ningún archivo.
 """
@@ -20,12 +23,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from golillas import sello  # noqa: E402
 
 CARPETAS = {f"manta_{t}": (sello.PUBLICO / sello.MANTA, [f"mechanics/{t}"]) for t in sello.MANTA_TIPOS}
-CARPETAS |= {n: (sello.PUBLICO / n, None) for n in sello.ROBOFLOW}  # las malas de train y valid no se sellan
+CARPETAS |= {n: (sello.PUBLICO / n, None) for n in sello.ROBOFLOW}
+CARPETAS[sello.TABLETA] = (sello.TABLETA_RAIZ, ["red_tablet"])  # las malas de train y valid no se sellan
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("orden", choices=("manta", "roboflow", "verificar"))
+    p.add_argument("orden", choices=("manta", "roboflow", "tableta", "verificar"))
     a = p.parse_args()
     if a.orden == "manta":
         for t in sello.MANTA_TIPOS:
@@ -34,12 +38,14 @@ def main() -> None:
         for n in sello.ROBOFLOW:
             regla = sello.regla_tamano(sello.piezas_roboflow(n))
             print(f"{n}: regla de tamaño {regla}; sello {sello.sellar_roboflow(n)}")
+    if a.orden == "tableta":
+        print(f"{sello.TABLETA}:", sello.sellar_tableta())
     for c, (raiz, carpetas) in CARPETAS.items():
         if not (sello.SELLOS / c).exists():
             continue
         n = sello.verificar(c, raiz, carpetas)
         csvs = " · ".join(f"{g} {hashlib.sha256((sello.SELLOS / c / f'{g}.csv').read_bytes()).hexdigest()[:12]}"
-                          for g in sello.GRUPOS)
+                          for g in sello.grupos_de(c))
         print(f"{c}: {n}, huellas correctas; SHA-256 de los CSV: {csvs}")
 
 

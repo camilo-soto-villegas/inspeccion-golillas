@@ -30,6 +30,7 @@ PUBLICO = RAIZ / "data" / "publico"
 SELLOS = RAIZ / "data" / "sellos"
 SEMILLA = 0
 GRUPOS = ("ajusta", "calibra", "prueba")
+RESERVA = "reserva"  # buenas de entrenamiento selladas y sin uso (la tableta roja, ADR 0024)
 CAMPOS = ("pieza", "grupo", "clase", "defecto", "archivo", "bytes", "sha256",
           "mascara", "mascara_bytes", "mascara_sha256", "origen", "caja")
 
@@ -39,8 +40,36 @@ MANTA_TIPOS = {  # conteos de distribution.md (figshare), fijados en el ADR 0017
     "yellow_green_washer": dict(entrenamiento=584, buenas=144, malas=72),
 }
 
+# Prueba de la guía (ADR 0024, sección 4): la tableta roja de la MANTA completa, con los conteos de la
+# tabla I del artículo; ajustan 289 (como en e13) y calibran 1.000; el resto queda sellado y sin uso.
+TABLETA = "manta_red_tablet"
+TABLETA_RAIZ = PUBLICO / "manta_completa_red_tablet"
+TABLETA_ESPERADO = dict(entrenamiento=2865, buenas=1186, malas=586)
+TABLETA_TAMANOS = dict(ajusta=289, calibra=1000)
+
 
 # ---------------------------------------------------------------- partición
+def partir(origenes: list[str], tamanos: dict[str, int], semilla: int = SEMILLA) -> list[str]:
+    """Grupo de cada pieza de entrenamiento, en el mismo orden de entrada, con la permutación de `mitades`.
+
+    Los orígenes distintos se ordenan y se barajan con default_rng(semilla); se llenan los grupos de
+    `tamanos` en su orden (cada uno hasta cubrir su cuota) y lo que sobra queda en «reserva». Si cada
+    pieza es su propio origen, como en MANTA, el primer grupo es exactamente permutation(n)[:cuota].
+    """
+    unicos = sorted(set(origenes))
+    cuenta = Counter(origenes)
+    cortes, acumulado = [], 0
+    for g, k in tamanos.items():
+        acumulado += k
+        cortes.append((g, acumulado))
+    grupo, acumulado = {}, 0
+    for i in np.random.default_rng(semilla).permutation(len(unicos)):
+        o = unicos[i]
+        grupo[o] = next((g for g, tope in cortes if acumulado < tope), RESERVA)
+        acumulado += cuenta[o]
+    return [grupo[o] for o in origenes]
+
+
 def mitades(origenes: list[str], semilla: int = SEMILLA) -> list[str]:
     """«ajusta» o «calibra» para cada pieza de entrenamiento, en el mismo orden de entrada.
 
@@ -48,26 +77,19 @@ def mitades(origenes: list[str], semilla: int = SEMILLA) -> list[str]:
     hasta cubrir la mitad de las piezas (redondeando hacia arriba); el resto calibra. Si cada pieza
     es su propio origen, como en MANTA, queda exacto: ajustan las de permutation(n)[:n/2].
     """
-    unicos = sorted(set(origenes))
-    cuenta = Counter(origenes)
     mitad = -(-len(origenes) // 2)
-    grupo, acumulado = {}, 0
-    for i in np.random.default_rng(semilla).permutation(len(unicos)):
-        o = unicos[i]
-        grupo[o] = "ajusta" if acumulado < mitad else "calibra"
-        acumulado += cuenta[o]
-    return [grupo[o] for o in origenes]
+    return partir(origenes, dict(ajusta=mitad, calibra=len(origenes)), semilla)
 
 
 # ---------------------------------------------------------------- MANTA Tiny
-def piezas_manta(tipo: str, raiz: Path = PUBLICO / MANTA) -> list[dict]:
+def piezas_manta(tipo: str, raiz: Path = PUBLICO / MANTA, familia: str | None = "mechanics") -> list[dict]:
     """Las piezas de una golilla de MANTA Tiny, leyendo solo carpetas y nombres de archivo.
 
     Cada PNG es una pieza con sus 5 vistas. Entrenamiento: train/good. Prueba: test/<defecto>, con
     «good» como buena y la máscara de cada mala en ground_truth/<defecto>/<mismo nombre>.
     """
     raiz = Path(raiz)
-    base = raiz / "mechanics" / tipo
+    base = raiz / familia / tipo if familia else raiz / tipo  # la MANTA completa no trae la carpeta de familia
 
     def pngs(carpeta: Path) -> list[Path]:
         return sorted((p for p in carpeta.iterdir() if p.is_file() and p.suffix == ".png"), key=lambda p: p.name)
@@ -100,6 +122,17 @@ def sellar_manta(tipo: str, raiz: Path = PUBLICO / MANTA, destino: Path = SELLOS
     if real != esperado:
         raise ValueError(f"{tipo}: los conteos {real} no calzan con los publicados {esperado}")
     return sellar(f"manta_{tipo}", filas, raiz, destino)
+
+
+def sellar_tableta(raiz: Path = TABLETA_RAIZ, destino: Path = SELLOS) -> dict[str, int]:
+    """Sella la tableta roja de la MANTA completa (ADR 0024): 289 ajustan, 1.000 calibran y el resto, reserva."""
+    filas = piezas_manta("red_tablet", raiz, familia=None)
+    real = dict(entrenamiento=sum(f["particion"] == "entrenamiento" for f in filas),
+                buenas=sum(f["particion"] == "prueba" and f["clase"] == "buena" for f in filas),
+                malas=sum(f["particion"] == "prueba" and f["clase"] == "mala" for f in filas))
+    if real != TABLETA_ESPERADO:
+        raise ValueError(f"red_tablet: los conteos {real} no calzan con la tabla I {TABLETA_ESPERADO}")
+    return sellar(TABLETA, filas, raiz, destino, tamanos=TABLETA_TAMANOS)
 
 
 # ---------------------------------------------------------------- Roboflow
@@ -163,8 +196,10 @@ def sellar_roboflow(nombre: str, raiz: Path | None = None, destino: Path = SELLO
 
 # ---------------------------------------------------------------- sello genérico
 def sellar(conjunto: str, filas: list[dict], raiz: Path, destino: Path = SELLOS,
-           semilla: int = SEMILLA) -> dict[str, int]:
+           semilla: int = SEMILLA, tamanos: dict[str, int] | None = None) -> dict[str, int]:
     """Parte las buenas de entrenamiento en ajusta y calibra y escribe un CSV por grupo con las huellas.
+
+    Sin `tamanos`, en mitades; con `tamanos` (p. ej. 289 y 1.000), lo que sobra va a «reserva».
 
     `filas` trae pieza, particion («entrenamiento» o «prueba»), clase, defecto, archivo y mascara
     (rutas relativas a `raiz`), origen y caja. Solo buenas pueden ajustar o calibrar.
@@ -180,7 +215,9 @@ def sellar(conjunto: str, filas: list[dict], raiz: Path, destino: Path = SELLOS,
         raise ValueError(f"{conjunto}: solo las buenas ajustan y calibran")
     if any(f["particion"] not in ("entrenamiento", "prueba") for f in filas):
         raise ValueError(f"{conjunto}: partición desconocida")
-    grupos = dict(zip((f["pieza"] for f in entrenamiento), mitades([f["origen"] for f in entrenamiento], semilla)))
+    origenes = [f["origen"] for f in entrenamiento]
+    reparto = mitades(origenes, semilla) if tamanos is None else partir(origenes, tamanos, semilla)
+    grupos = dict(zip((f["pieza"] for f in entrenamiento), reparto))
 
     huellas: dict[str, tuple[int, str]] = {}  # un archivo puede tener varias piezas (cajas de Roboflow)
 
@@ -192,7 +229,7 @@ def sellar(conjunto: str, filas: list[dict], raiz: Path, destino: Path = SELLOS,
             huellas[rel] = (ruta.stat().st_size, huella(ruta))  # lee bytes, no decodifica
         return huellas[rel]
 
-    salida = {g: [] for g in GRUPOS}
+    salida = {g: [] for g in GRUPOS} | ({RESERVA: []} if RESERVA in reparto else {})
     for f in filas:
         g = grupos.get(f["pieza"], "prueba")
         b, h = bytes_y_huella(f["archivo"])
@@ -231,13 +268,18 @@ def cargar(conjunto: str, grupo: str, raiz: Path, destino: Path = SELLOS) -> lis
     return filas
 
 
+def grupos_de(conjunto: str, destino: Path = SELLOS) -> tuple[str, ...]:
+    """Los grupos sellados de un conjunto: los tres de siempre y «reserva» si existe."""
+    return GRUPOS + ((RESERVA,) if (Path(destino) / conjunto / f"{RESERVA}.csv").is_file() else ())
+
+
 def verificar(conjunto: str, raiz: Path, carpetas: list[str] | None = None, destino: Path = SELLOS) -> dict[str, int]:
     """Comprueba las huellas de los tres grupos y, si se dan `carpetas`, que en ellas no sobre ni falte nada."""
     raiz = Path(raiz)
-    n = {g: len(cargar(conjunto, g, raiz, destino)) for g in GRUPOS}
+    n = {g: len(cargar(conjunto, g, raiz, destino)) for g in grupos_de(conjunto, destino)}
     if carpetas is None:
         return n
-    selladas = {r[c] for g in GRUPOS for r in leer(conjunto, g, destino) for c in ("archivo", "mascara") if r[c]}
+    selladas = {r[c] for g in grupos_de(conjunto, destino) for r in leer(conjunto, g, destino) for c in ("archivo", "mascara") if r[c]}
     hay = {p.relative_to(raiz).as_posix() for c in carpetas for p in (raiz / c).rglob("*")
            if p.is_file() and p.name != ".DS_Store"}
     if hay != selladas:

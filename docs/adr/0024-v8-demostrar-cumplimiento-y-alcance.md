@@ -53,6 +53,8 @@ Se fija aquí, **antes de bajar el archivo**. Nada de lo que sigue se cambia des
 
 **Sello.** Igual que la MANTA completa de las golillas: SHA-256 del archivo y del árbol en `scripts/descargar_datos.py`, y la huella de cada imagen en `data/sellos/manta_red_tablet/`, **sin decodificar ninguna imagen**, en un commit antes de abrir la prueba.
 
+> **Sellada el 30 nov 2026,** sin decodificar ninguna imagen (`python scripts/sellar.py tableta` en norea, 25 s). Conteos iguales a la tabla I: 2.865 buenas de entrenamiento, 1.186 buenas y 586 malas de prueba (524 protrusion, 19 fragmentation, 16 scratch, 15 stain, 10 multi_anomalies, 2 indentation). `golillas.sello.partir` usa la misma permutación de `mitades` (semilla 0): las primeras 289 ajustan, las 1.000 siguientes calibran y las 1.576 restantes quedan en `reserva.csv`, selladas y sin uso. SHA-256 de los CSV: ajusta `515837e65c15`, calibra `6557f78e0916`, prueba `6b25465f5a42`, reserva `7dd179d156f5`. Los sellos anteriores se volvieron a verificar y no cambiaron.
+
 **Partición.** De las buenas de entrenamiento, `golillas.sello.mitades` con semilla 0 elige **289 que ajustan**, como en e13 (misma configuración y misma memoria de la GTX 1060), y **1.000 que calibran**. El resto queda sellado y sin uso.
 
 **Métodos.** Los de e13, con su configuración por defecto y sin ajustar nada a la tableta: PatchCore propio, PatchCore, PaDiM, AnomalyDINO, Dinomaly y WinCLIP. La clásica corre solo si su perfil, calculado solo con las que ajustan, dice que aplica (mide ≥ 90 %). Un método que falla, por ejemplo por memoria, se informa como error y no cumple. Cada vista entra con el tamaño de la MANTA Tiny (256 × 256 px), reducida con `cv2.INTER_AREA`.
