@@ -40,6 +40,7 @@ from golillas import decision as dec
 from golillas import sintetico
 from golillas.datos import RAIZ, cargar_reales
 from golillas.metodos.patchcore_propio import CAPAS, DEV, PatchCore, gira, norm, u8  # noqa: F401
+from golillas.metricas import auc, auc_ic  # noqa: F401 — e10 a e12 las importan desde aquí
 
 CACHE = RAIZ / "cache" / "e09_recortes.pt"
 SEMILLAS = {"entrenamiento": 5, "validacion": 9, "prueba": 6}
@@ -64,23 +65,6 @@ def datos():
     torch.save(d, CACHE)
     print(f"recortes listos en {time.time() - t0:.0f} s")
     return d
-
-
-def auc(y, s):
-    """Área bajo la curva ROC = probabilidad de que una mala puntúe más alto que una buena."""
-    y, s = np.asarray(y, bool), np.asarray(s, float)
-    a, b = s[y][:, None], s[~y][None, :]
-    return float((a > b).mean() + 0.5 * (a == b).mean())
-
-
-def auc_ic(y, s, n=2000):
-    """IC95 del AUC por bootstrap estratificado (se remuestrean malas y buenas por separado)."""
-    y, s = np.asarray(y, bool), np.asarray(s, float)
-    rng = np.random.default_rng(0)
-    im, ib = np.where(y)[0], np.where(~y)[0]
-    yy = np.r_[np.ones(len(im), bool), np.zeros(len(ib), bool)]
-    v = [auc(yy, np.r_[s[rng.choice(im, len(im))], s[rng.choice(ib, len(ib))]]) for _ in range(n)]
-    return np.percentile(v, [2.5, 97.5])
 
 
 def metricas(prefijo, y, s, umbral, ic=False):

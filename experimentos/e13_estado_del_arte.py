@@ -41,7 +41,6 @@ import numpy as np
 import pandas as pd
 import torch
 from comun import AZUL, NARANJA, RESULTADOS, TINTA2, barras_h, decidir, estilo, guardar
-from e09_ajuste_redes import auc, auc_ic
 from matplotlib import pyplot as plt
 
 from golillas import conjuntos
@@ -49,6 +48,7 @@ from golillas.datos import RAIZ
 from golillas.decision import Estado, clase_aiag, estados, ic_exacto, retiradas, umbral_conformal
 from golillas.metodos import EXPLICA, FAMILIA, METODOS, crear
 from golillas.metodos.clasica import leer_perfil, perfil
+from golillas.metricas import auc, auc_ic
 
 HUMO = "--humo" in sys.argv
 SUF = "_humo" if HUMO else ""
