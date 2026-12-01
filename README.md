@@ -46,7 +46,15 @@ La tableta roja es la única pieza de MANTA con malas de sobra para el plan del 
 | No detección < 2 % | pierde 5 malas o menos de 586 |
 | Falso rechazo ≤ 5 % | retira 46 buenas o menos de 1.186, contando las no evaluables |
 
-**Resultado:** la corrida única está en curso en el servidor; esta sección se completa con lo que dé, cumpla o no. No dice nada de golillas: muestra si el procedimiento llega a una demostración con datos reales.
+![Tableta roja: malas detectadas por defecto y las dos cotas contra su requisito](docs/figuras/tableta_roja.png)
+
+**Resultado (corrida única del 30 nov, sin desviaciones):**
+1. **Falso rechazo ≤ 5 %: demostrado en los 6 métodos de IA.** Retiran de 19 a 32 de las 1.186 buenas; la peor cota unilateral del 95 % es 3,6 %. Es la primera demostración del repo con datos nunca vistos.
+2. **No detección < 2 %: no se demuestra en ninguno.** Pierden de 460 a 551 de las 586 malas (cotas de 81 % a 96 %).
+3. **El problema es un solo defecto:** la protrusión, que es 524 de las 586 malas. En los otros 5 defectos, Dinomaly detecta el 95 % y AnomalyDINO el 94 %.
+4. **El SPRT descarta a los 6 entre la mala 4 y la 6**; la prueba fija necesita revisar 523 para lo mismo.
+
+Esto no dice nada de golillas. Muestra que el procedimiento de la guía llega a una decisión con datos reales: demuestra lo que se puede (el falso rechazo) y dice cuánto falta en lo que no. Detalle y observaciones en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md).
 
 ## 3. La guía: qué datos tienes, qué herramienta usas
 
@@ -218,6 +226,7 @@ Cada versión destapó un límite y llevó a la siguiente.
 | **v5** | Estado del arte en MANTA (e13): 8 métodos, prueba sellada y corrida única | Ninguno cumple el AIAG |
 | **v6** | Un embudo para elegir sin gastar datos, y la búsqueda de un set con 149 malas | No se identificó un set público de golillas que cumpliera todos los criterios |
 | **v7** | La guía por situación de datos (S1 a S5), probada con MANTA | Primero hay que mejorar el detector |
+| **v8** | Qué es «demostrar», solo datos públicos, y la guía probada con la tableta roja de MANTA | El falso rechazo se demuestra; la no detección no, por un solo defecto |
 
 ![Fotos reales juzgadas por el inspector de la v1](docs/figuras/portada.png)
 

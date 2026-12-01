@@ -22,6 +22,10 @@ Uso (en norea-node, entorno golillas-sota-venv; mirar `nvidia-smi` antes):
                                                        # que calibran hacen de prueba; la mitad se rotula
                                                        # «mala» de mentira, solo para recorrer el código
     python experimentos/e14_tableta_roja.py            # la corrida única; se niega a correr dos veces
+    python experimentos/e14_tableta_roja.py --figuras  # rehace docs/figuras/tableta_roja.png con lo guardado
+    python experimentos/e14_tableta_roja.py --dinomaly-completo
+        # DESPUÉS de la corrida única y solo INFORMA (pedido de Camilo, 30 nov): Dinomaly con sus 5.000
+        # pasos, sin el corte de 2 h, para ver si el corte importó. No cambia el resultado pre-registrado.
 Escribe resultados/tableta_roja_{metodos,puntajes,por_defecto}.csv y tableta_roja.json (_humo en el humo).
 """
 
@@ -43,7 +47,8 @@ from golillas.metodos import EXPLICA, FAMILIA, METODOS, crear
 from golillas.metodos.clasica import leer_perfil, perfil
 
 HUMO = "--humo" in sys.argv
-SUF = "_humo" if HUMO else ""
+COMPLETO = "--dinomaly-completo" in sys.argv
+SUF = "_humo" if HUMO else "_dinomaly_completo" if COMPLETO else ""
 C = sello.TABLETA
 ALFA = 0.03
 BLOQUE = 200  # piezas decodificadas a la vez
@@ -74,19 +79,54 @@ def sprt_pre_registrado():
     return SPRT(P0, P1, A, B, N_FIJA, C_FIJA)
 
 
+def figuras():
+    """Tres paneles: malas detectadas (protrusión y el resto), y las dos cotas contra su requisito."""
+    from comun import AZUL, NARANJA, TINTA2, barras_h, estilo, guardar
+    from matplotlib import pyplot as plt
+
+    estilo()
+    T = pd.read_csv(RESULTADOS / "tableta_roja_metodos.csv")
+    T = T[T.aplica & T.perdidas.notna()].set_index("metodo")
+    D = pd.read_csv(RESULTADOS / "tableta_roja_por_defecto.csv")
+    pro = D[D.defecto == "protrusion"].set_index("metodo")
+    resto = D[D.defecto != "protrusion"].groupby("metodo")[["detectadas", "n"]].sum()
+    orden = list(T.index)
+    fig, axs = plt.subplots(1, 3, figsize=(17, 5.5), sharey=True)
+    barras_h(axs[0], orden,
+             [100 * pro.detectadas[orden] / pro.n[orden], 100 * resto.detectadas[orden] / resto.n[orden]],
+             [f"protrusión ({int(pro.n.iloc[0])})", f"los otros 5 defectos ({int(resto.n.iloc[0])})"],
+             colores=[NARANJA, AZUL], fmt="{:.0f}", lim=(0, 115))
+    axs[0].set_title("Malas detectadas (%)", fontsize=10)
+    barras_h(axs[1], orden, [100 * T.cota_no_deteccion[orden]], fmt="{:.0f}", lim=(0, 115))
+    axs[1].axvline(2, color=TINTA2, lw=0.8, ls=":")
+    axs[1].set_title("No detección: cota unilateral 95 % (%) · línea: 2 %", fontsize=10)
+    barras_h(axs[2], orden, [100 * T.cota_falso_rechazo[orden]], colores=[AZUL], fmt="{:.1f}", lim=(0, 6.5))
+    axs[2].axvline(5, color=TINTA2, lw=0.8, ls=":")
+    axs[2].set_title("Falso rechazo: cota unilateral 95 % (%) · línea: 5 %", fontsize=10)
+    fig.suptitle("Tableta roja de MANTA, prueba sellada (586 malas, 1.186 buenas): el falso rechazo ≤ 5 % se demuestra "
+                 "en los 6 métodos; la no detección < 2 %, en ninguno", x=0.01, ha="left", fontsize=12, y=1.03)
+    guardar(fig, "tableta_roja.png")
+
+
 def main():
+    if "--figuras" in sys.argv:
+        figuras()
+        return
     if "--perfil" in sys.argv:
         p = perfil(C, conjuntos.piezas_de(C, filas("ajusta"), "ajusta"), guardar=True)
         log(C, {k: p[k] for k in ("vista_arriba", "invertir", "escala", "mide", "clasica_aplica")})
         return
     salida = RESULTADOS / f"tableta_roja{SUF}.json"
-    if not HUMO and (salida.exists() or (RESULTADOS / "tableta_roja_metodos.csv").exists()):
+    if COMPLETO and not (RESULTADOS / "tableta_roja.json").exists():
+        sys.exit("--dinomaly-completo solo informa: va después de que termine la corrida única")
+    if not HUMO and (salida.exists() or (not COMPLETO and (RESULTADOS / "tableta_roja_metodos.csv").exists())):
         sys.exit("la prueba de la tableta roja ya se corrió: el pre-registro no deja repetirla (ADR 0024)")
     import anomalib
 
     t0 = time.time()
     disp = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
-    log(f"e14 {'HUMO' if HUMO else 'CORRIDA ÚNICA'} · torch {torch.__version__} · "
+    modo = "HUMO" if HUMO else "DINOMALY COMPLETO (informa)" if COMPLETO else "CORRIDA ÚNICA"
+    log(f"e14 {modo} · torch {torch.__version__} · "
         f"anomalib {anomalib.__version__} · {disp}")
     sprt = sprt_pre_registrado()
     if HUMO:
@@ -109,7 +149,9 @@ def main():
     log(f"== {C}: {len(aj)} ajustan, {len(ca)} calibran, prueba {int((~y).sum())} buenas y {int(y.sum())} malas")
 
     T, P, D = [], [], []
-    for nombre in METODOS:
+    metodos = ("dinomaly",) if COMPLETO else METODOS
+    opciones = {"dinomaly": dict(tope_s=float("inf"))} if COMPLETO else OPCIONES
+    for nombre in metodos:
         fam = FAMILIA[nombre]
         base = dict(conjunto=C, metodo=nombre, familia=fam, explica=EXPLICA[fam])
         if fam == "clasica" and not per["clasica_aplica"]:
@@ -118,7 +160,7 @@ def main():
             continue
         t1 = time.time()
         try:
-            met = crear(nombre, per, **OPCIONES.get(nombre, {}))
+            met = crear(nombre, per, **opciones.get(nombre, {}))
             met.ajustar(piezas_aj)
             Sc = puntuar(met, ca, "calibra")
             no_med = int((~np.isfinite(Sc).all(1)).sum())
@@ -176,7 +218,8 @@ def main():
     cumplen = [r["metodo"] for r in T if r.get("cumple")]
     resumen = dict(cumplen=cumplen, demostrado=bool(cumplen), alfa=ALFA, max_perdidas=MAX_PERDIDAS,
                    max_retiradas=MAX_RETIRADAS, sprt=dict(p0=P0, p1=P1, a=A, b=B, n_max=N_FIJA, c_max=C_FIJA),
-                   minutos=round((time.time() - t0) / 60, 1), dispositivo=disp, humo=HUMO)
+                   minutos=round((time.time() - t0) / 60, 1), dispositivo=disp, humo=HUMO,
+                   solo_informa=COMPLETO)
     for nom, filas_ in (("metodos", T), ("puntajes", P), ("por_defecto", D)):
         pd.DataFrame(filas_).to_csv(RESULTADOS / f"tableta_roja_{nom}{SUF}.csv", index=False)
     salida.write_text(json.dumps(resumen, indent=1, ensure_ascii=False))

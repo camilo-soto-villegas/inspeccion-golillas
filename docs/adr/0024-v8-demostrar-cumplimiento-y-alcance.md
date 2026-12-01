@@ -75,6 +75,37 @@ Se fija aquí, **antes de bajar el archivo**. Nada de lo que sigue se cambia des
 
 **Cómputo.** En norea-node, mirando `nvidia-smi` antes y sin chocar con Ollama. La corrida va en segundo plano.
 
+### Resultado de la corrida única (30 nov 2026)
+Corrió una sola vez en norea (GTX 1060), del 30 nov a las 11:11 hasta las 17:01 (350 min), con `python experimentos/e14_tableta_roja.py`. Conteos iguales al pre-registro: 289 ajustan, 1.000 calibran y la prueba de 1.186 buenas y 586 malas. Ninguna de las 1.000 que calibran quedó sin medir, así que α' = `alfa_con_no_medidas(0,03, 0, 1.000)` = 2,71 % en los seis métodos. **Sin desviaciones del pre-registro.**
+
+![Tableta roja: malas detectadas por defecto y las dos cotas contra su requisito](../figuras/tableta_roja.png)
+
+| Método | Malas perdidas (de 586) | Cota unilateral 95 % de la no detección | Buenas retiradas (de 1.186) | Cota unilateral 95 % del falso rechazo | AUC | SPRT (requisito) | Prueba fija (523, 5) |
+|---|---|---|---|---|---|---|---|
+| Clásica (4 y 6 rasgos) | no aplica: su perfil mide 0 % de las que ajustan (la tableta no tiene agujero) | — | — | — | — | — | — |
+| PatchCore propio | 522 | 91,1 % | 22 | 2,6 % | 0,840 | rechaza en la mala 4 | rechaza (466 perdidas) |
+| PatchCore (anomalib) | 505 | 88,5 % | 28 | 3,2 % | 0,839 | rechaza en la 4 | rechaza (452) |
+| PaDiM | 551 | 95,6 % | 29 | 3,3 % | 0,832 | rechaza en la 4 | rechaza (492) |
+| AnomalyDINO | 460 | 81,3 % | 32 | 3,6 % | 0,928 | rechaza en la 4 | rechaza (411) |
+| Dinomaly | 489 | 85,9 % | **19** | **2,3 %** | 0,898 | rechaza en la 6 | rechaza (437) |
+| WinCLIP | 509 | 89,1 % | 24 | 2,8 % | 0,621 | rechaza en la 5 | rechaza (456) |
+
+**Cómo se lee, con las reglas fijadas antes de abrir la prueba:**
+1. **Falso rechazo ≤ 5 %: demostrado en los seis métodos.** Todos retiran 46 buenas o menos de 1.186; la peor cota unilateral es 3,6 %. Es la primera demostración del repo con datos reales y nunca vistos: la parte S4 de la guía funciona de punta a punta.
+2. **No detección < 2 %: no se demuestra en ninguno.** Pierden de 460 a 551 malas; lo que sí se puede afirmar es la cota de cada uno (de 81 % a 96 %). Ninguno es «aceptable» del AIAG en la tableta roja.
+3. **El SPRT ahorra casi todas las malas cuando el inspector es malo.** Con las malas en orden de su SHA-256, rechaza a los seis entre la mala 4 y la 6; la prueba fija llega a la misma decisión, pero tiene que revisar 523.
+4. **Lo que falla es un solo defecto.** La protrusión es 524 de las 586 malas, y el mejor método detecta 68 (13 %). En los otros 5 defectos (62 malas), Dinomaly detecta el 95 % y AnomalyDINO el 94 %; Dinomaly encuentra 19 de 19 fragmentos y 10 de 10 malas con varias anomalías. Por qué la protrusión se escapa es **no verificado**: una hipótesis es que es un relieve chico que se pierde al reducir cada vista de unos 354 a 256 px.
+
+**Observaciones (no son desviaciones: las reglas del ADR 0017 y del pre-registro se aplicaron tal cual):**
+- PatchCore de anomalib no cupo en la memoria con las 289 que ajustan y se ajustó con una submuestra de 72, por la regla del ADR 0017.
+- Dinomaly se cortó a las 2 h con lote 8, en el paso 3.919 de 5.000.
+- WinCLIP usó sus frases de «washer», sin adaptarlas a la tableta, como pide el pre-registro. Eso explica en parte su AUC de 0,62.
+- AnomalyDINO, que en e13 se quedó sin memoria, esta vez terminó (los errores de memoria se resolvieron bajando el lote, por la misma regla).
+
+**Después, solo informa (pedido de Camilo, 30 nov):** Dinomaly con sus 5.000 pasos y sin el corte de 2 h (`--dinomaly-completo`), para saber si el corte importó. No cambia este resultado.
+
+Resultados: `resultados/tableta_roja_metodos.csv`, `tableta_roja_puntajes.csv`, `tableta_roja_por_defecto.csv` y `tableta_roja.json`.
+
 ## 5. Qué entra en la v8
 1. La ola 2 completa: #5, #6, #3 y #7 (el código está en `golillas/estadistica.py`), #32 y, al final, #15. El README queda sin «certificar», con el 149 como mínimo, con la curva OC y con S5 calibrado.
 2. Rehacer C2a de la v7 con el SPRT calibrado, calculado de forma exacta.
