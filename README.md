@@ -53,6 +53,7 @@ La tableta roja es la única pieza de MANTA con malas de sobra para el plan del 
 2. **No detección < 2 %: no se demuestra en ninguno.** Pierden de 460 a 551 de las 586 malas (cotas de 81 % a 96 %).
 3. **El problema es un solo defecto:** la protrusión, que es 524 de las 586 malas. En los otros 5 defectos, Dinomaly detecta el 95 % y AnomalyDINO el 94 %.
 4. **El SPRT descarta a los 6 entre la mala 4 y la 6**; la prueba fija necesita revisar 523 para lo mismo.
+5. **El corte de Dinomaly a las 2 h no cambia nada.** Con sus 5.000 pasos completos (solo informa) pierde 482 malas en vez de 489, y retira las mismas 19 buenas.
 
 Esto no dice nada de golillas. Muestra que el procedimiento de la guía llega a una decisión con datos reales: demuestra lo que se puede (el falso rechazo) y dice cuánto falta en lo que no. Detalle y observaciones en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md).
 

@@ -102,7 +102,14 @@ Corrió una sola vez en norea (GTX 1060), del 30 nov a las 11:11 hasta las 17:01
 - WinCLIP usó sus frases de «washer», sin adaptarlas a la tableta, como pide el pre-registro. Eso explica en parte su AUC de 0,62.
 - AnomalyDINO, que en e13 se quedó sin memoria, esta vez terminó (los errores de memoria se resolvieron bajando el lote, por la misma regla).
 
-**Después, solo informa (pedido de Camilo, 30 nov):** Dinomaly con sus 5.000 pasos y sin el corte de 2 h (`--dinomaly-completo`), para saber si el corte importó. No cambia este resultado.
+**Después, solo informa (pedido de Camilo, 30 nov): ¿importó el corte de 2 h?** Dinomaly se volvió a correr con sus 5.000 pasos, sin el corte (`--dinomaly-completo`, 1 dic, 193 min, lote 8). El resultado casi no cambia:
+
+| Dinomaly | Pasos | Malas perdidas (de 586) | Cota no detección | Buenas retiradas | Cota falso rechazo | AUC | Protrusiones detectadas (de 524) |
+|---|---|---|---|---|---|---|---|
+| Cortado a las 2 h (la corrida que cuenta) | 3.919 | 489 | 85,9 % | 19 | 2,3 % | 0,898 | 38 |
+| Completo (solo informa) | 5.000 | 482 | 84,8 % | 19 | 2,3 % | 0,898 | 44 |
+
+El corte cuesta 7 malas de 586 y no cambia ninguna conclusión: el falso rechazo se sigue demostrando y la no detección sigue lejos del 2 %. La pérdida de entrenamiento ya estaba estable (0,0410 contra 0,0407). Esto no cambia el resultado pre-registrado; queda en `resultados/tableta_roja_*_dinomaly_completo.*`.
 
 Resultados: `resultados/tableta_roja_metodos.csv`, `tableta_roja_puntajes.csv`, `tableta_roja_por_defecto.csv` y `tableta_roja.json`.
 
