@@ -102,7 +102,7 @@ def resolucion():
     log(f"e15 B {'HUMO' if HUMO else ''} · {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu'}"
         f" · {len(aj)} ajustan, {len(ca)} calibran, prueba {int((~y).sum())} buenas y {int(y.sum())} malas")
     piezas_aj = piezas(aj, "ajusta")
-    T, P, D, R = [], [], [], {}
+    T, P, D, C_, R = [], [], [], [], {}
     for nombre in metodos.split(","):
         lado, rec = CONFIG[nombre]
         t1 = time.time()
@@ -137,6 +137,9 @@ def resolucion():
                     retiradas_buenas=falsas, cota_falso_rechazo=cota_superior(falsas, int((~y).sum())),
                     **metricas(y, s, est), s_total=time.time() - t1, info=json.dumps(met.info, default=float))
         T.append(fila)
+        for r, fv in zip(ca, Sc):  # las que calibran, para fusionar detectores después (#14) sin reentrenar
+            C_.append(dict(metodo=nombre, pieza=r["pieza"], s=float(np.max(fv)),
+                           **{f"s_v{k}": float(v) for k, v in enumerate(fv)}))
         for r, si, ri, fv in zip(pr, s, retira, S):
             P.append(dict(metodo=nombre, pieza=r["pieza"], mala=r["clase"] == "mala", defecto=r["defecto"],
                           s=float(si), umbral=u, retira=bool(ri), **{f"s_v{k}": float(v) for k, v in enumerate(fv)}))
@@ -151,7 +154,7 @@ def resolucion():
         log(f"  {nombre} ({lado} px, recorte {rec or 'ninguno'}): protrusión {det}/{n} (e14: {det0}/{n0}) → "
             f"{R[nombre]['lectura']}; pierde {perdidas}/{int(y.sum())}, retira {falsas}/{int((~y).sum())}, "
             f"{time.time() - t1:.0f} s")
-        for nom, f in (("metodos", T), ("puntajes", P), ("por_defecto", D)):
+        for nom, f in (("metodos", T), ("puntajes", P), ("por_defecto", D), ("calibra", C_)):
             pd.DataFrame(f).to_csv(RESULTADOS / f"e15_resolucion_{nom}{SUF}.csv", index=False)
         del met
         gc.collect()
