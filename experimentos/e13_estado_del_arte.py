@@ -571,7 +571,13 @@ def figuras():
     axs[2].set_title("ms por pieza en la CPU (mediana) · línea: 100 ms", fontsize=10)
     estrella = "★ = elegido" if info["elegido"] else "ninguno cumple: no se adopta nada"
     vistas = f" · IA con {info['vistas']} vista(s)" if info.get("vistas", 5) != 5 else ""
-    fig.suptitle(f"N1 v5 (e13): clásica contra IA, umbral conformal α = 3 % (ADR 0017){vistas} · {estrella}", x=0.01,
+    if "alfa_prima" in T:  # desde la v8 el umbral usa α' (α = 3 % corregido por las no medidas)
+        rango = sorted({f"{100 * x:.1f}".replace(".", ",") for x in T.alfa_prima.dropna()})
+        valor = " a ".join(dict.fromkeys([rango[0], rango[-1]])) if rango else "?"
+        umbral = f"α' = {valor} % (α = 3 % corregido, ADR 0029)"
+    else:
+        umbral = "α = 3 % (ADR 0017)"
+    fig.suptitle(f"e13{SUF}: clásica contra IA, umbral conformal {umbral}{vistas} · {estrella}", x=0.01,
                  ha="left", fontsize=12, y=1.02)
     guardar(fig, f"e13_estado_del_arte{SUF}.png")
 

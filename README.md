@@ -2,7 +2,7 @@
 
 ![Una golilla buena y una mala de MANTA y, al lado, las 149 malas que pide como mínimo demostrar que un inspector pierde menos del 2 %](docs/figuras/v7_portada.png)
 
-Las plantas retiran las golillas defectuosas de una cinta transportadora con una cámara y un soplo de aire. Este repo probó **8 inspectores, 2 de visión clásica y 6 de IA de 2020 a 2025**, con criterios de la industria. **Con los datos públicos de golillas, ninguno demuestra que pierde menos del 2 % de las malas.** Para eso hacen falta **al menos** 149 malas de un tipo, sin perder ninguna (si pierde algunas, más: 523 si pierde 5), y el set público que más trae tiene 74.
+Las plantas retiran las golillas defectuosas de una cinta transportadora con una cámara y un soplo de aire. Este repo probó **10 inspectores, 4 de visión clásica y 6 de IA de 2020 a 2025**, con criterios de la industria. **Con los datos públicos de golillas, ninguno demuestra que pierde menos del 2 % de las malas.** Para eso hacen falta **al menos** 149 malas de un tipo, sin perder ninguna (si pierde algunas, más: 523 si pierde 5), y el set público que más trae tiene 74.
 
 Con eso, el resultado es una **guía para cualquier planta: según los datos de piezas malas que tengas, qué herramienta usar y qué te puede demostrar.** Cada herramienta se probó con las dos golillas de MANTA (CVPR 2025), y la guía completa se probó de punta a punta con una pieza de MANTA que sí trae malas de sobra: la tableta roja (sección 2).
 
@@ -10,32 +10,37 @@ Con eso, el resultado es una **guía para cualquier planta: según los datos de 
 >
 > **Demostrar no es certificar.** Aquí, un inspector *demuestra* un requisito cuando, en una prueba sellada de una población declarada, la **cota superior unilateral del 95 %** de su tasa de error queda bajo el requisito. Una certificación pediría además R&R, trazabilidad, validar el mecanismo de rechazo y estabilidad en el tiempo, y nada de eso se hace aquí.
 
-## 1. El hallazgo: 8 métodos y ninguno cumple en golillas
+## 1. El hallazgo: 10 métodos y ninguno cumple en golillas
 
-![e13: malas detectadas, buenas retiradas y tiempo por pieza de cada método](docs/figuras/e13_estado_del_arte.png)
+![e13 v8: malas detectadas, buenas retiradas y tiempo por pieza de cada método](docs/figuras/e13_estado_del_arte_v8.png)
+
+Re-medición v8 ([ADR 0029](docs/adr/0029-e13-v8-remedicion.md)), con el protocolo corregido tras la auditoría y la semilla 0 (la que decide):
 
 | Método | Familia | Golilla roja: malas detectadas · buenas retiradas | Golilla amarillo-verde: malas · buenas retiradas | ms por pieza en CPU | Clase AIAG |
 |---|---|---|---|---|---|
-| Clásica (4 rasgos de forma) | Clásica | 36/74 · 4/148 | 26/72 · 4/144 | **13** | ❌ inaceptable |
-| Clásica (6 rasgos, con tamaño) | Clásica | 37/74 · 4/148 | 27/72 · 4/144 | **13** | ❌ inaceptable |
-| PatchCore propio | IA sin entrenamiento | 54/74 · 5/148 | 44/72 · 4/144 | 248 | ❌ inaceptable |
-| PatchCore (anomalib) | IA sin entrenamiento | 63/74 · 6/148 | 43/72 · 6/144 | 2.899 | ❌ inaceptable |
-| PaDiM | IA sin entrenamiento | 47/74 · 5/148 | 31/72 · 5/144 | 192 | ❌ inaceptable |
-| AnomalyDINO | IA sin entrenamiento | error de memoria de la GPU del servidor | ídem | — | ❌ no cumple |
-| Dinomaly | IA con entrenamiento | **70/74** · 5/148 | **54/72** · 4/144 | 4.441 | ❌ inaceptable |
-| WinCLIP | IA con texto | 52/74 · 3/148 | 49/72 · 10/144 | 10.996 | ❌ inaceptable |
+| Clásica (4 rasgos de forma) | Clásica | 36/74 · 1/148 | 26/72 · 2/144 | **13** | ❌ inaceptable |
+| Clásica (6 rasgos, con tamaño) | Clásica | 38/74 · 3/148 | 26/72 · 1/144 | **13** | ❌ inaceptable |
+| Superficial (nueva en v8) | Clásica | 43/74 · 5/148 | 26/72 · 1/144 | **3** | ❌ inaceptable |
+| Forma global (nueva en v8) | Clásica | 35/74 · 1/148 | 28/72 · 8/144 | **5** | ❌ inaceptable |
+| PatchCore propio | IA sin entrenamiento | 51/74 · 3/148 | 37/72 · 2/144 | 260 | ❌ inaceptable |
+| PatchCore (anomalib) | IA sin entrenamiento | 57/74 · 2/148 | 37/72 · 4/144 | 2.835 | ❌ inaceptable |
+| PaDiM | IA sin entrenamiento | 36/74 · 1/148 | 22/72 · 2/144 | 193 | ❌ inaceptable |
+| AnomalyDINO | IA sin entrenamiento | 65/74 · 0/148 | 58/72 · 4/144 | sin medir¹ | ❌ inaceptable |
+| Dinomaly | IA con entrenamiento | **69/74** · 4/148 | 50/72 · 0/144 | 4.535 | ❌ inaceptable |
+| WinCLIP | IA con texto | 49/74 · 3/148 | 47/72 · 7/144 | 11.391 | ❌ inaceptable |
 
-1. **Ninguno cumple el criterio «aceptable» del AIAG.** Hacía falta detectar 73 de 74 y 71 de 72 malas, retirar 7 buenas o menos y tardar 100 ms o menos por pieza.
-2. **La clásica es la única que cabe en el tiempo (13 ms), pero no ve la superficie.** Mide la forma, y la mayoría de los defectos de MANTA son rayas, manchas y grietas.
-3. **La IA ve la superficie, pero no llega al 98 %.** Ordena muy bien las piezas (AUC de hasta 0,995), pero con el umbral calibrado la mejor, Dinomaly, detecta 70/74 y 54/72. Juntando los 7 métodos que corrieron, cada uno con su mejor umbral, se llega a 71/74 y 62/72.
-4. **Aunque uno cumpliera, 74 malas no alcanzan para demostrarlo.** Con 0 perdidas, la cota unilateral del 95 % queda en 3,97 % (roja) y 4,08 % (amarillo-verde), sobre el 2 %. La mejor, Dinomaly en la roja, pierde 4 de 74: su cota unilateral del 95 % es **11,9 %**.
+¹ Su medición en la GPU se quedaba sin memoria y arrastraba la de CPU; ya está corregido y se mide aparte (ADR 0029).
 
-**Qué no dice esta tabla del estado del arte.** No demuestra que cada modelo esté en su mejor configuración: todos corrieron con la de defecto, en una GTX 1060 de 6 GB.
-- **Dinomaly** se entrenó con lote 8 en vez de 32 y se cortó a las 2 h, con unos 3.940 de 5.000 pasos: se evaluó a mitad de su calendario. Su resultado tampoco es una cota inferior garantizada de lo que logra el método.
-- **AnomalyDINO** no terminó por falta de memoria. Eso muestra que esa configuración no corrió en ese equipo, no que el algoritmo sea ineficaz.
-- **PatchCore propio y PatchCore de anomalib** usan configuraciones distintas, y algunos métodos sin entrenamiento se ajustaron con una submuestra de piezas cuando no cabían en memoria (`golillas/metodos/ia.py`).
+1. **Ninguno cumple el criterio «aceptable» del AIAG.** Hacía falta detectar 73 de 74 y 71 de 72 malas, retirar 7 buenas o menos y tardar 100 ms o menos por pieza (mediana de 50 piezas en la CPU del servidor, 4 hilos, una a la vez; la p95 y la p99 están en `resultados/e13_metodos_v8.csv`, y la sección 3 muestra qué pasa en la línea cuando la cola de latencias llega tarde al soplador). Tampoco cumple ninguna de las semillas 1 y 2, ni los dos híbridos fijados antes de correr: el clásico (16 ms) detecta 44/74 y 27/72, y el que suma Dinomaly, 60/74 y 30/72.
+2. **Las clásicas son las únicas que caben en el tiempo (3 a 13 ms), pero no ven bien la superficie.** La superficial, diseñada solo con el sintético, sube la roja de 38 a 43 malas, pero no la amarillo-verde.
+3. **La IA ve la superficie, pero no llega al 98 %.** Ordena muy bien las piezas (AUC de hasta 0,994), pero con el umbral calibrado la mejor, Dinomaly, detecta 69/74 y 50/72, y tarda 4,5 s por pieza.
+4. **Aunque uno cumpliera, 74 malas no alcanzan para demostrarlo.** Con 0 perdidas, la cota unilateral del 95 % queda en 3,97 % (roja) y 4,08 % (amarillo-verde), sobre el 2 %. Dinomaly en la roja pierde 5 de 74: su cota es **13,7 %**.
 
-**Cómo se probó:** los requisitos salen de normas (AIAG MSA, VDI/VDE/VDMA 2632-3 e ISO/IEC TS 4213), no del autor ([docs/valores.md](docs/valores.md)). El umbral es conformal, calculado solo con buenas. La prueba quedó sellada con la huella SHA-256 de cada imagen antes de abrirla, y la corrida que decide se hizo una sola vez. El sello garantiza que las imágenes no cambiaron; por sí solo no prueba que no hubo fuga de datos. Detalle en el [ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md).
+**Qué cambió respecto de la v7.** La v7 ([ADR 0017](docs/adr/0017-n0-v2-estado-del-arte.md), tabla en `resultados/e13_metodos.csv`) tenía errores de protocolo: PatchCore y PaDiM sin semilla, Dinomaly cortado a las 2 h a mitad de su calendario, AnomalyDINO sin resultados por un error de memoria que botaba también la detección, y un umbral α = 3 % sin corregir. La v8 los corrige y suma dos clásicas nuevas. Casi todos detectan un poco menos porque el umbral corregido es más exigente (α' ≈ 2 %); con α = 3 % vuelven a los números de la v7 ([e18](resultados/e18_v7_vs_v8.csv)). **La conclusión no cambia.**
+
+**Qué no dice esta tabla.** No demuestra que cada modelo esté en su mejor configuración: todos corrieron con la de defecto, en una GTX 1060 de 6 GB, y Dinomaly con su calendario completo de 5.000 pasos. La v8 es una **re-medición** sobre una prueba que ya se abrió en la v7: sirve para comparar métodos con el mismo protocolo, no como demostración nueva.
+
+**Cómo se probó:** los requisitos salen de normas (AIAG MSA, VDI/VDE/VDMA 2632-3 e ISO/IEC TS 4213), no del autor ([docs/valores.md](docs/valores.md)). El umbral es conformal, calculado solo con buenas y corregido por las que no se pudieron medir. La prueba quedó sellada con la huella SHA-256 de cada imagen antes de abrirla en la v7. El sello garantiza que las imágenes no cambiaron; por sí solo no prueba que no hubo fuga de datos.
 
 ## 2. La guía, probada de punta a punta: la tableta roja de MANTA
 
@@ -250,7 +255,7 @@ Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante co
 
 El glosario completo está en [docs/glosario.md](docs/glosario.md).
 
-## El camino, de la v1 a la v7
+## El camino, de la v1 a la v8
 Cada versión destapó un límite y llevó a la siguiente.
 
 | Versión | Qué se hizo | Qué destapó |
@@ -261,7 +266,7 @@ Cada versión destapó un límite y llevó a la siguiente.
 | **v5** | Estado del arte en MANTA (e13): 8 métodos, prueba sellada y corrida única | Ninguno cumple el AIAG |
 | **v6** | Un embudo para elegir sin gastar datos, y la búsqueda de un set con 149 malas | No se identificó un set público de golillas que cumpliera todos los criterios |
 | **v7** | La guía por situación de datos (S1 a S5), probada con MANTA | Primero hay que mejorar el detector |
-| **v8** | Qué es «demostrar», solo datos públicos, y la guía probada con la tableta roja de MANTA | El falso rechazo se demuestra; la no detección no, por un solo defecto |
+| **v8** | Qué es «demostrar», solo datos públicos, la guía probada con la tableta roja de MANTA, y el estado del arte re-medido con el protocolo corregido | El falso rechazo se demuestra; la no detección no, por un solo defecto. Re-medidos, 10 métodos y 2 híbridos: ninguno cumple |
 
 ![Fotos reales juzgadas por el inspector de la v1](docs/figuras/portada.png)
 
@@ -318,6 +323,7 @@ El diseño va de lo general a lo particular: primero el objetivo (N0), luego el 
 
 - **v6, elegir sin gastar datos.** Un embudo que descarta lo imposible antes de la prueba final: requisitos del cliente, licencias, cotas baratas de tiempo y memoria, mejor detección posible en datos de desarrollo y una prueba sellada con 1 a 3 finalistas ([ADR 0019](docs/adr/0019-v6-metodo-de-seleccion.md)). El [catastro](docs/estado-del-arte.md#8-lo-que-e13-no-compara-catastro-de-la-v6-por-familia-28-nov-2026) ya pasó por ese embudo los 33 modelos de anomalib 2.7.1. Para la prueba sellada nueva hacían falta 149 malas por tipo, y dos búsquedas no identificaron un set público de golillas que cumpliera todos los criterios de elegibilidad ([ADR 0021](docs/adr/0021-v6-datos-sin-fotos-propias.md)).
 - **v7, la guía.** Se buscaron herramientas que validen un inspector con menos malas, se eligieron tres (curva POD, SPRT y jerárquico con assurance) y se fijó cada análisis en un commit antes de correrlo ([ADR 0022](docs/adr/0022-v7-certificar-con-pocas-malas.md), [ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md)).
+- **v8, demostrar y re-medir.** Se fijó qué significa «demostrar» y el alcance de solo datos públicos ([ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md)), se probó la guía con la tableta roja ([ADR 0026](docs/adr/0026-observabilidad-protrusion.md)) y se simuló la línea con cada detector ([ADR 0028](docs/adr/0028-sistema-simulado.md)). Con los errores de la auditoría corregidos, se re-midió el estado del arte con 3 semillas, 10 métodos y 2 híbridos fijados antes de correr: ninguno cumple, igual que en la v7 ([ADR 0029](docs/adr/0029-e13-v8-remedicion.md)).
 
 El árbol completo de decisiones está en [docs/arbol.md](docs/arbol.md).
 
