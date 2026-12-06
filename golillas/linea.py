@@ -13,16 +13,29 @@ Estrategias de seguimiento (las opciones N3 de este proceso):
 - "encoder+sensor": como el anterior, pero un segundo sensor 40 mm antes de la
   boquilla vuelve a ubicar la pieza. Corrige también el resbalamiento.
 
+Dos motores (#23, ADR 0012 sección del 6 dic 2026):
+- "eventos" (el de siempre): simulación por eventos discretos. Una cola de prioridad ordena en el tiempo la
+  foto, la decisión, la apertura de la válvula, el soplo y la confirmación; cada soplo ve la posición de
+  TODAS las piezas en ese instante, incluidas las que aún no pasan por la cámara.
+- "secuencial": el simulador anterior, conservado para reproducir la tabla vieja del ADR 0012. Procesa las
+  piezas una por una, y al calcular el soplo de una solo ve las anteriores (las siguientes tienen t_foto = nan).
+  Tiene el error lógico del #23: no arrastra a una buena que va detrás de una mala.
+
+Los parámetros por defecto son los fijos del modelo viejo (`Parametros()` es determinista). `Parametros.con_fisica()`
+agrega variabilidad de válvula, captura, soplo, encoder y sensor; sus valores y fuentes están en docs/valores.md.
+
 Unidades: mm, s. Todo es reproducible con la semilla.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import heapq
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 ESTRATEGIAS = ("temporizador", "encoder", "encoder+sensor")
+MOTORES = ("eventos", "secuencial")
 
 
 @dataclass
@@ -42,6 +55,27 @@ class Parametros:
     medio_ancho_soplo: float = 7.0  # el chorro retira piezas con centro a ±7 mm
     resolucion_encoder: float = 0.1  # mm por pulso
     dt: float = 0.0005  # paso de integración (s)
+    # --- física del soplador y los sensores (#23). Los valores por defecto la apagan (modelo viejo) ---
+    sigma_valvula: float = 0.0  # desviación estándar del retardo de apertura de la válvula (s)
+    jitter_captura: float = 0.0  # ancho (pico a pico, uniforme) de la variación de t_captura (s)
+    p_soplo_max: float = 1.0  # probabilidad de expulsar una pieza centrada en el chorro
+    borde_soplo: float = 0.0  # mm: ancho del borde del chorro (logística); 0 = escalón en ±medio_ancho_soplo
+    perdida_pulsos: float = 0.0  # fracción de los pulsos del encoder que no se cuentan
+    p_sensor_confirma: float = 1.0  # probabilidad de que el sensor de confirmación avise de una expulsión fallida
+    d_confirmacion: float = 60.0  # el sensor de confirmación está a esta distancia (mm) aguas abajo de la boquilla
+    trabajadores: int = 1  # piezas que la visión procesa en paralelo (N trabajadores)
+
+    @classmethod
+    def con_fisica(cls, **kw) -> Parametros:
+        """El modelo con variabilidad: los valores de partida y su fuente (o «supuesto») están en docs/valores.md."""
+        base = dict(sigma_valvula=0.001, jitter_captura=0.0027, p_soplo_max=0.98, borde_soplo=1.5,
+                    perdida_pulsos=1e-4, p_sensor_confirma=0.99)
+        return cls(**{**base, **kw})
+
+    def determinista(self) -> Parametros:
+        """El mismo caso con la física apagada: los fijos del modelo viejo."""
+        return replace(self, sigma_valvula=0.0, jitter_captura=0.0, p_soplo_max=1.0, borde_soplo=0.0,
+                       perdida_pulsos=0.0, p_sensor_confirma=1.0)
 
 
 @dataclass
@@ -57,6 +91,8 @@ class Pieza:
     a_tiempo: bool = True
     retirada: bool = False
     t_retiro: float = np.nan
+    t_apertura: float = np.nan  # instante real en que la válvula abrió
+    fallo_avisado: bool = False  # el sensor de confirmación avisó que la expulsión falló
 
 
 @dataclass
@@ -87,6 +123,8 @@ class Simulacion:
             if malas else np.nan,
             buenas_falsa_alarma=np.mean([p.dice_mala for p in buenas]) if buenas else np.nan,
             buenas_arrastradas=np.mean([p.retirada and not p.dice_mala for p in buenas]) if buenas else np.nan,
+            malas_pasan=np.mean([not p.retirada for p in malas]) if malas else np.nan,
+            malas_pasan_avisadas=np.mean([not p.retirada and p.fallo_avisado for p in malas]) if malas else np.nan,
         )
 
 
@@ -97,8 +135,8 @@ def posicion(p: Pieza, S):
     return np.minimum(d, (1 - p.resbale) * d)
 
 
-def simular(par: Parametros, estrategia: str, vision, duracion: float = 60.0, semilla: int = 0) -> Simulacion:
-    """`vision(pieza, rng) -> (dice_mala, ms_procesamiento)` decide cada pieza."""
+def _escenario(par: Parametros, duracion: float, semilla: int, piezas_dadas=None):
+    """La cinta (velocidad real y avance acumulado) y la fila de piezas; la misma para los dos motores."""
     rng = np.random.default_rng(semilla)
     t = np.arange(0, duracion + 2, par.dt)
     # velocidad real de la cinta: oscilación + ruido lento (paseo suavizado)
@@ -115,6 +153,15 @@ def simular(par: Parametros, estrategia: str, vision, duracion: float = 60.0, se
         mala = rng.random() < par.p_mala
         piezas.append(Pieza(x, mala, rng.uniform(*par.resbale)))
         x -= 16 + par.hueco_min + rng.exponential(par.hueco_medio)
+    if piezas_dadas is not None:  # fila a medida (pruebas): se reemplaza la sorteada, sin tocar la semilla
+        piezas = piezas_dadas
+    return rng, t, S, piezas
+
+
+def _simular_secuencial(par: Parametros, estrategia: str, vision, duracion: float = 60.0, semilla: int = 0,
+                        piezas=None) -> Simulacion:
+    """El motor anterior (ver el docstring del módulo): se conserva tal cual para la tabla vieja del ADR 0012."""
+    rng, t, S, piezas = _escenario(par, duracion, semilla, piezas)
     sim = Simulacion(par, estrategia, t, S, piezas)
 
     def cruce(p, xpos):
@@ -165,4 +212,133 @@ def simular(par: Parametros, estrategia: str, vision, duracion: float = 60.0, se
             if not q.retirada and np.isfinite(q.t_foto) and abs(sim.x(q, t_medio) - par.L) <= par.medio_ancho_soplo:
                 q.retirada = True
                 q.t_retiro = t_medio
+    return sim
+
+
+def posicion_v(x0, resbale, S):
+    """`posicion` para arreglos de piezas (x0 y resbale) en un mismo avance S de la cinta."""
+    d = x0 + S
+    return np.minimum(d, (1 - resbale) * d)
+
+
+def prob_expulsion(par: Parametros, dist):
+    """Probabilidad de que el chorro saque una pieza cuyo centro está a `dist` mm del centro del chorro.
+
+    Con `borde_soplo = 0` es el escalón del modelo viejo (1 dentro de ±medio_ancho_soplo, 0 fuera). Con borde
+    es una logística: 50 % de `p_soplo_max` justo en medio_ancho_soplo (supuesto, ver docs/valores.md)."""
+    dist = np.asarray(dist, float)
+    if par.borde_soplo <= 0:
+        return np.where(dist <= par.medio_ancho_soplo, par.p_soplo_max, 0.0)
+    z = np.clip((dist - par.medio_ancho_soplo) / par.borde_soplo, -50, 50)
+    return par.p_soplo_max / (1 + np.exp(z))
+
+
+# prioridad de los eventos que coinciden en el tiempo: primero lo que ya pasó en la cinta
+_FOTO, _DECISION, _APERTURA, _SOPLO, _CONFIRMA = range(5)
+
+
+def simular(par: Parametros, estrategia: str, vision, duracion: float = 60.0, semilla: int = 0,
+            motor: str = "eventos", piezas=None) -> Simulacion:
+    """`vision(pieza, rng) -> (dice_mala, ms_procesamiento)` decide cada pieza.
+
+    Motor "eventos" (por defecto): cola de prioridad por tiempo con la foto, la decisión, la apertura de la
+    válvula, el soplo y la confirmación. En cada soplo se evalúan las posiciones de todas las piezas en ese
+    instante, y cada una sale con la probabilidad `prob_expulsion` según su distancia al centro del chorro.
+    Con la física apagada (`par.determinista()`) solo difiere del motor "secuencial" por el arrastre de las
+    piezas que van detrás de una mala. `piezas` (opcional) reemplaza la fila sorteada: lista de `Pieza`."""
+    if estrategia not in ESTRATEGIAS:
+        raise ValueError(estrategia)
+    if motor == "secuencial":
+        return _simular_secuencial(par, estrategia, vision, duracion, semilla, piezas)
+    if motor != "eventos":
+        raise ValueError(motor)
+    rng, t, S, piezas = _escenario(par, duracion, semilla, piezas)
+    rf = np.random.default_rng([semilla, 7])  # la física tiene su propia semilla: el escenario y la visión no cambian
+    sim = Simulacion(par, estrategia, t, S, piezas)
+    n = len(piezas)
+    x0 = np.array([p.x0 for p in piezas])
+    resb = np.array([p.resbale for p in piezas])
+    fuera = np.zeros(n, bool)  # ya expulsadas
+    lag = 1 - np.mean(par.resbale)  # resbalamiento medio, calibrado: todas lo compensan
+
+    def t_cruce(i, xpos):
+        """Instante en que la pieza i llega a xpos (la posición es monótona en el avance S de la cinta)."""
+        s_nec = xpos / (1 - resb[i]) - x0[i] if xpos > 0 else xpos - x0[i]
+        if s_nec < 0 or s_nec > S[-1]:
+            return np.nan
+        return float(np.interp(s_nec, S, t))
+
+    def encoder(t_):  # lectura cuantizada del avance de la cinta
+        return np.floor(np.interp(t_, t, S) / par.resolucion_encoder) * par.resolucion_encoder
+
+    def perdidos(mm):  # pulsos que el encoder no cuenta mientras la cinta avanza `mm`
+        k = int(round(mm / par.resolucion_encoder))
+        return rf.binomial(k, par.perdida_pulsos) * par.resolucion_encoder if par.perdida_pulsos > 0 else 0.0
+
+    cola: list = []
+    seq = 0
+
+    def agendar(tiempo, tipo, i):
+        nonlocal seq
+        seq += 1
+        heapq.heappush(cola, (tiempo, tipo, seq, i))
+
+    for i in range(n):
+        tf = t_cruce(i, 0.0)
+        if np.isfinite(tf) and tf <= duracion:
+            agendar(tf, _FOTO, i)
+    libres = [0.0] * max(par.trabajadores, 1)  # cuándo queda libre cada trabajador de la visión
+    heapq.heapify(libres)
+
+    while cola:
+        ahora, tipo, _, i = heapq.heappop(cola)
+        p = piezas[i]
+        if tipo == _FOTO:
+            p.t_foto = ahora
+            p.dice_mala, ms = vision(p, rng)
+            cap = max(par.t_captura + rf.uniform(-par.jitter_captura / 2, par.jitter_captura / 2), 0.0)
+            inicio = max(ahora + cap, heapq.heappop(libres))
+            p.t_decision = inicio + ms / 1000
+            heapq.heappush(libres, p.t_decision)
+            agendar(p.t_decision, _DECISION, i)
+        elif tipo == _DECISION:
+            if not p.dice_mala:
+                continue
+            if estrategia == "temporizador":
+                llegada = p.t_foto + par.L / (par.v0 * lag)
+            elif estrategia == "encoder":
+                meta = encoder(p.t_foto) + par.L / lag + perdidos(par.L / lag)
+                llegada = t[min(np.searchsorted(S, meta), len(t) - 1)]
+            else:  # encoder+sensor
+                t_s2 = t_cruce(i, par.L - par.d_sensor2)
+                meta = encoder(t_s2) + par.d_sensor2 / lag + perdidos(par.d_sensor2 / lag)
+                llegada = t[min(np.searchsorted(S, meta), len(t) - 1)]
+            # se ordena el soplo para que el chorro quede centrado en la llegada estimada (con la válvula nominal)
+            p.t_disparo = llegada - par.t_valvula - par.t_soplo / 2
+            if p.t_decision > p.t_disparo:
+                p.a_tiempo = False  # plazo: la decisión llega después de la pieza
+                continue
+            agendar(p.t_disparo, _APERTURA, i)
+        elif tipo == _APERTURA:
+            p.t_apertura = ahora + max(par.t_valvula + rf.normal(0, par.sigma_valvula), 0.0)
+            sim.soplos.append((p.t_apertura, p.t_apertura + par.t_soplo))
+            agendar(p.t_apertura + par.t_soplo / 2, _SOPLO, i)
+        elif tipo == _SOPLO:
+            xs = posicion_v(x0, resb, np.interp(ahora, t, S))
+            dist = np.abs(xs - par.L)
+            cand = np.flatnonzero(~fuera & (dist <= par.medio_ancho_soplo + 12 * par.borde_soplo))
+            if cand.size:
+                prob = prob_expulsion(par, dist[cand])
+                salen = cand[rf.random(cand.size) < prob]
+                fuera[salen] = True
+                for j in salen:
+                    piezas[j].retirada = True
+                    piezas[j].t_retiro = ahora
+            if par.d_confirmacion > 0 and not p.retirada:  # el sensor mira si la pieza ordenada sigue en la cinta
+                tc = t_cruce(i, par.L + par.d_confirmacion)
+                if np.isfinite(tc):
+                    agendar(max(tc, ahora), _CONFIRMA, i)
+        else:  # _CONFIRMA
+            if not p.retirada:
+                p.fallo_avisado = bool(rf.random() < par.p_sensor_confirma)
     return sim
