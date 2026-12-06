@@ -1,0 +1,7 @@
+{
+  "commit": "b9d595c4098160364c52d8a921b5f779332d3bfe",
+  "experimento": "experimentos/e10_prueba_ciega.py",
+  "fecha": "2026-11-27T16:12:27-03:00",
+  "mensaje": "Prueba ciega (e10) con Edge Impulse: clásica 32/103 malas (AUC 0,75), PatchCore 69/103 (AUC 0,95); ADR 0004 en revisión, ADR 0013 aceptado; huellas de descarga fijadas; CSEM-MISD no sirve para aprobar/retirar",
+  "reconstruido": true
+}

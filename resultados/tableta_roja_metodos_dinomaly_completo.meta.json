@@ -1,0 +1,7 @@
+{
+  "commit": "5998e9552c7e62b2541756f6a6946b6bd2ab55ec",
+  "experimento": "experimentos/e14_tableta_roja.py",
+  "fecha": "2026-12-01T10:59:16-03:00",
+  "mensaje": "Tableta roja, solo informa: Dinomaly con 5.000 pasos y sin corte pierde 482 malas en vez de 489; el corte de 2 h no cambia ninguna conclusión",
+  "reconstruido": true
+}

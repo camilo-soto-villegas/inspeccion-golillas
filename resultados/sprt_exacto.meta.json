@@ -1,0 +1,7 @@
+{
+  "commit": "ead954ec93c8c03c91cc762936ac09d826fb46ec",
+  "experimento": "scripts/sprt_exacto.py",
+  "fecha": "2026-11-30T08:55:33-03:00",
+  "mensaje": "SPRT truncado exacto y calibrado (#3) en golillas/estadistica.py.",
+  "reconstruido": true
+}

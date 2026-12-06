@@ -1,0 +1,7 @@
+{
+  "commit": "56bea633c6d9ac97cbd5e9e40a77149af1f96b73",
+  "experimento": "experimentos/e13_estado_del_arte.py",
+  "fecha": "2026-11-28T02:03:12-03:00",
+  "mensaje": "e13: humo completo en Kaggle y Edge Impulse (los 8 métodos corren sin error; la clásica no aplica en esos dos sets); falta la corrida única en MANTA",
+  "reconstruido": true
+}

@@ -1,0 +1,7 @@
+{
+  "commit": "75e313a5a168369aa22f32dca416496453d662f2",
+  "experimento": "experimentos/e14_tableta_roja.py",
+  "fecha": "2026-11-30T11:11:32-03:00",
+  "mensaje": "e14: humo con umbral (200 que calibran) y malas de mentira, sin tocar la prueba sellada; corre los 6 métodos en 22 min",
+  "reconstruido": true
+}

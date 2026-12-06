@@ -1,0 +1,7 @@
+{
+  "commit": "cc3019f26c696216e4744bc6e6e37415ee4d3b38",
+  "experimento": "experimentos/e13_estado_del_arte.py",
+  "fecha": "2026-11-28T20:48:41-03:00",
+  "mensaje": "P1 (informa): e13 --informa en Roboflow, Kaggle y Edge Impulse, con su lectura en el ADR 0017 y el README. En saksit (metálica) PatchCore, AnomalyDINO y Dinomaly detectan 17/17 con 0 a 2 falsas, pero 17 malas no demuestran el 98 %; renuka-p no retira nada porque 4-5 buenas no alcanzan para el umbral conformal; Kaggle: AnomalyDINO marginal. No cambia la decisión. Rutas del servidor borradas del log",
+  "reconstruido": true
+}

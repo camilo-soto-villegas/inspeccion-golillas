@@ -1,0 +1,7 @@
+{
+  "commit": "94b944f1b21f8d71b77105131c4c9f72eb234990",
+  "experimento": "experimentos/e12_n1_v4.py",
+  "fecha": "2026-11-27T20:16:41-03:00",
+  "mensaje": "e12 (N1 v4): ningún candidato cumple el ADR 0015; el umbral conformal lleva a PatchCore de 25–55 a 81–87/100 malas en Kaggle con ≤4/100 falsas, pero en el montaje propio (15 buenas, reglas de e11) sigue en 4–5/6; la clásica de 4 rasgos hace 6/6 pero retira 14/100 en Kaggle y 9/91 en EI; el respaldo eligió la fusión, que no se adopta; EI no ciego muestra que el umbral no cruza de lote",
+  "reconstruido": true
+}

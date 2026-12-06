@@ -1,0 +1,7 @@
+{
+  "commit": "f72098787f458786bd74c3fdf3647096f5a56380",
+  "experimento": "scripts/v7_c3_umbral.py",
+  "fecha": "2026-11-29T02:36:02-03:00",
+  "mensaje": "C3 (v7), resultado: mover el umbral no arregla C1. Con ≤ 5 % de falsas, el mejor a90/95 es Dinomaly (1.389 px roja, asegura 24/74; 2.669 px amarillo-verde, 21/72), y los dos con un umbral más estricto que el de e13: hit/miss premia perder solo las chicas, así que a90/95 no se mira sin la detección. Asegurar la mitad de los defectos cuesta del 5 % al 37 % de las buenas con las IA que llegan; 7 de 14 curvas no llegan nunca. El umbral de e13 queda cerca del punto del 5 % (3–6 falsas contra 7), salvo WinCLIP amarillo-verde (10). docs/figuras/v7_c3_umbral.png, resultados/v7_c3_umbral.csv",
+  "reconstruido": true
+}

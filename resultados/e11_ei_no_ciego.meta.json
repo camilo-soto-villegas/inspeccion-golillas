@@ -1,0 +1,7 @@
+{
+  "commit": "25644579c55c801e8881c241a2be3220619662c3",
+  "experimento": "experimentos/e11_n1_v3.py",
+  "fecha": "2026-11-27T18:26:29-03:00",
+  "mensaje": "e11 (N1 v3): ningún candidato cumple el criterio del ADR 0014; las clásicas pierden el 6/6 propio, PatchCore ordena bien pero su umbral es prudente; la regla de respaldo (solo detección) eligió la fusión y no se adopta; EI no ciego solo informa",
+  "reconstruido": true
+}

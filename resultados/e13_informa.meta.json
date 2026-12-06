@@ -1,0 +1,7 @@
+{
+  "commit": "055d9e8da210493424ec2b2033099b0369774ff9",
+  "experimento": "experimentos/e13_estado_del_arte.py",
+  "fecha": "2026-11-30T08:44:03-03:00",
+  "mensaje": "Estados de decisión (#2): una pieza sin medir, con NaN o sin umbral ya no se aprueba.",
+  "reconstruido": true
+}

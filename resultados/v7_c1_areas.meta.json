@@ -1,0 +1,7 @@
+{
+  "commit": "61e02e17df39abad00fd41b75d22976f7d5b9ba5",
+  "experimento": "scripts/v7_c1_areas.py",
+  "fecha": "2026-11-29T02:27:54-03:00",
+  "mensaje": "C1 (v7): tabla de áreas de las 146 máscaras de MANTA y precisiones antes de correr la regresión. Las máscaras traen bordes grises: cuenta desde 128 (a menos de 3 % del área suave; sin umbral inflaría 11 %). Cota a90/95 por perfil de verosimilitud con χ²₁(0,90) = 2,706 (cubre 94,7 % en 300 simulaciones) y contorno conjunto χ²₂(0,95) como sensibilidad. Exploratorio: la clásica mira solo la vista 0. scripts/v7_c1_areas.py, scripts/v7_c1_pod.py",
+  "reconstruido": true
+}

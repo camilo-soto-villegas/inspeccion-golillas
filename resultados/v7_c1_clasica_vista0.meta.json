@@ -1,0 +1,7 @@
+{
+  "commit": "e9337225f0fbfa197576603fa0603c59efe4152c",
+  "experimento": null,
+  "fecha": "2026-11-29T02:31:24-03:00",
+  "mensaje": "C1 (v7), resultado: con el umbral de e13 ningún método asegura el 90 % de detección para un defecto de tamaño común. Solo 4 de 14 curvas POD tienen a90/95 dentro de lo medido; la mejor, Dinomaly amarillo-verde (3.142 px, asegura 18 de 72). Dinomaly roja sin curva (p = 0,082). Las 14 mezclan tipos de defecto (las rayas de la amarillo-verde se pierden sin importar el tamaño). Exploratorio: la clásica mira solo la vista 0 y cerca de la mitad de sus pérdidas están en otras vistas. Para la guía, S2 sirve con defectos de un solo mecanismo. Después de correr solo cambiaron la figura y el formato del texto. docs/figuras/v7_c1_pod.png, resultados/v7_c1_pod.csv",
+  "reconstruido": true
+}
