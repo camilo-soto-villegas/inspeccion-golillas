@@ -25,3 +25,15 @@ def test_reproduce_el_auc_y_su_intervalo_publicados_en_e13():
         r = T.loc[clave]
         assert auc(y, s) == pytest.approx(r.auc, abs=1e-12)
         assert np.allclose(auc_ic(y, s), [r.auc_lo, r.auc_hi], atol=1e-12)
+
+
+def test_auc_coincide_con_scikit_learn_y_el_intervalo_contiene_al_auc():
+    from sklearn.metrics import roc_auc_score
+
+    rng = np.random.default_rng(0)
+    y = rng.random(80) < 0.4
+    s = np.round(rng.normal(size=80) + 1.2 * y, 1)  # redondeado: hay empates
+    assert auc(y, s) == pytest.approx(roc_auc_score(y, s), abs=1e-12)
+    lo, hi = auc_ic(y, s, n=300)
+    assert lo < auc(y, s) < hi and 0 <= lo and hi <= 1
+    assert np.allclose(auc_ic(y, s, n=300), (lo, hi))  # semilla fija: reproducible

@@ -1,15 +1,8 @@
-"""Embudo del ADR 0019: punto ROC con ≤ 5 % de falsas y McNemar exacto (scripts/combinaciones.py)."""
-
-import importlib.util
-from pathlib import Path
+"""Embudo del ADR 0019: punto ROC con ≤ 5 % de falsas y McNemar exacto (golillas/metricas.py)."""
 
 import numpy as np
 
-_spec = importlib.util.spec_from_file_location(
-    "combinaciones", Path(__file__).resolve().parents[1] / "scripts" / "combinaciones.py"
-)
-comb = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(comb)
+from golillas import metricas as comb
 
 
 def test_punto_roc_deja_a_lo_mas_5_por_ciento_de_falsas():

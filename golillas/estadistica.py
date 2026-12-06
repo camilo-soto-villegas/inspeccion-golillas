@@ -12,7 +12,10 @@ del cliente (aceptar un inspector que pierde p_req o más) queda en 5 % o menos.
 - `plan`: el (n, c) más chico que cumple a la vez el riesgo del cliente en p_req y el del
   fabricante en p_bueno (#6).
 - `SPRT` y `calibrar_sprt`: la prueba secuencial truncada con sus riesgos exactos, y límites que los
-  dejan en lo nominal (#3).
+  dejan en lo nominal (#3). `sprt_wald_aprox` es la aproximación de Wald (1945) y `repetir_sprt` pasa
+  una secuencia de malas reales por la prueba sin truncar.
+- `n_cero_fallas`, `plan_fijo` y `sprt_promedio`: las comparaciones del ADR 0022 (cuántas malas pide cada
+  forma de aceptar un inspector).
 
 Supone piezas independientes con la misma tasa de no detección: lo mismo que la binomial del resto
 del repo.
@@ -24,6 +27,7 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.optimize import brentq
 from scipy.stats import beta as _beta
 from scipy.stats import binom
 
@@ -199,6 +203,74 @@ def calibrar_sprt(p0, p1, alfa=0.05, beta=0.05, paso=0.01, n_max=None, c_max=Non
         if con(a, b).exacto(p1)[0] > beta:
             b -= paso * bisecar(lambda k, a0=a, b0=b: con(a0, b0 - paso * k).exacto(p1)[0] <= beta, 0, tope)
     raise RuntimeError("no se calibró en 50 vueltas")
+
+
+def sprt_wald_aprox(p: float, p0: float, p1: float, a: float, b: float) -> tuple[float, float]:
+    """(probabilidad de aceptar, malas promedio) con las aproximaciones de Wald (1945), sin truncar.
+
+    Ignoran el exceso sobre los límites: sirven de referencia, no de garantía (para eso, `SPRT.exacto`).
+    """
+    z_pierde, z_detecta = math.log(p1 / p0), math.log((1 - p1) / (1 - p0))
+    ez = p * z_pierde + (1 - p) * z_detecta
+    if p == 0:
+        return 1.0, b / z_detecta
+    if abs(ez) < 1e-12:  # h = 0: el caso límite de Wald
+        return a / (a - b), -a * b / (p * z_pierde**2 + (1 - p) * z_detecta**2)
+
+    def g(h: float) -> float:
+        return p * (p1 / p0) ** h + (1 - p) * ((1 - p1) / (1 - p0)) ** h - 1
+
+    h = brentq(g, 1e-9, 60) if ez < 0 else brentq(g, -60, -1e-9)
+    ea, eb = np.exp(a * h), np.exp(b * h)
+    acepta = (ea - 1) / (ea - eb)
+    return float(acepta), float((acepta * b + (1 - acepta) * a) / ez)
+
+
+def repetir_sprt(perdida, p0: float, p1: float, a: float, b: float) -> dict:
+    """Pasa una secuencia de malas (True = perdida) por el SPRT sin truncar: decisión, mala y pérdidas al decidir."""
+    z_pierde, z_detecta = math.log(p1 / p0), math.log((1 - p1) / (1 - p0))
+    llr, d = 0.0, 0
+    for n, x in enumerate(perdida, start=1):
+        llr += z_pierde if x else z_detecta
+        d += int(x)
+        if llr >= a:
+            return dict(decision="rechaza", en_mala=n, perdidas_al_decidir=d)
+        if llr <= b:
+            return dict(decision="acepta", en_mala=n, perdidas_al_decidir=d)
+    return dict(decision="sin decisión", en_mala=np.nan, perdidas_al_decidir=d)
+
+
+# ---------------------------------------------------------------- comparaciones del ADR 0022
+def n_cero_fallas(p0: float, alfa: float = 0.05) -> int:
+    """Menor n con (1 − p0)^n ≤ alfa, por búsqueda directa (la forma cerrada es `n_minimo(p0, 0)`)."""
+    n = 1
+    while (1 - p0) ** n > alfa:
+        n += 1
+    return n
+
+
+def plan_fijo(p0: float, p1: float, alfa: float = 0.05, beta: float = 0.05) -> tuple[int, int]:
+    """Menor (n, c) que acepta con prob. ≥ 1 − alfa si p = p0 y con prob. ≤ beta si p = p1 (binomial exacta).
+
+    Distinto de `plan`: aquí el riesgo del fabricante se fija en p0 y se pide que el del cliente en p1 no
+    pase de beta, sin forzar que c sea el mayor posible.
+    """
+    for n in range(1, 5000):
+        c = int(binom.ppf(1 - alfa, n, p0))  # menor c con P(X ≤ c | p0) ≥ 1 − alfa
+        if binom.cdf(c, n, p1) <= beta:
+            return n, c
+    raise ValueError("no hay n bajo 5000")
+
+
+def sprt_promedio(p0: float, p1: float, alfa: float = 0.05, beta: float = 0.05) -> tuple[float, float]:
+    """Malas promedio del SPRT si p = p0 y si p = p1, con las aproximaciones de Wald (1945)."""
+    a = math.log((1 - beta) / alfa)  # límite para rechazar el inspector
+    b = math.log(beta / (1 - alfa))  # límite para aceptarlo
+    z_pierde = math.log(p1 / p0)
+    z_detecta = math.log((1 - p1) / (1 - p0))
+    e0 = p0 * z_pierde + (1 - p0) * z_detecta
+    e1 = p1 * z_pierde + (1 - p1) * z_detecta
+    return ((1 - alfa) * b + alfa * a) / e0, (beta * b + (1 - beta) * a) / e1
 
 
 # ---------------------------------------------------------------- falso rechazo con no medidas (#7)

@@ -188,3 +188,74 @@ def test_recorrer_cruza_limites_y_trunca_en_la_prueba_fija():
     largo = estadistica.SPRT(0.005, 0.02, 99, -99, 523, 5)  # sin límites: decide la prueba fija
     assert largo.recorrer([True] * 5 + [False] * 600) == ("acepta", 523, 5)
     assert largo.recorrer([True] * 6 + [False] * 600) == ("rechaza", 523, 6)
+
+
+# ---------------------------------------------------------------- #32: valores conocidos del ADR 0024 y de la v7
+def test_sprt_calibrado_del_requisito_tiene_los_limites_y_riesgos_del_adr_0024():
+    from golillas.estadistica import calibrar_sprt
+
+    s = calibrar_sprt(0.005, 0.02)
+    assert (s.n_max, s.c_max) == (523, 5)
+    assert s.a == pytest.approx(4.48, abs=5e-3) and s.b == pytest.approx(-5.18, abs=5e-3)
+    al, be = s.riesgos()
+    assert al <= 0.05 and be <= 0.05 and al > 0.049 and be > 0.049  # calibrado: justo bajo lo nominal
+    assert s.exacto(0.005)[1] == pytest.approx(471.6, abs=0.1)  # malas promedio, tabla de sprt_exacto.csv
+    v7 = calibrar_sprt(0.02, 0.05)
+    assert (v7.a, v7.b) == pytest.approx((4.33, -4.49), abs=5e-3)
+
+
+def test_sprt_wald_aprox_casos_limite_y_cercania_con_el_exacto():
+    from golillas.estadistica import SPRT, sprt_wald_aprox
+
+    s = SPRT.wald(0.02, 0.05)
+    acepta0, malas0 = sprt_wald_aprox(0.0, 0.02, 0.05, s.a, s.b)
+    assert acepta0 == 1.0 and malas0 == pytest.approx(s.b / math.log(0.95 / 0.98))
+    h0 = 0.0198  # p con esperanza del paso ≈ 0: usa la rama h = 0
+    p_h0 = (math.log(0.95 / 0.98)) / (math.log(0.95 / 0.98) - math.log(0.05 / 0.02))
+    a_h0, _ = sprt_wald_aprox(p_h0, 0.02, 0.05, s.a, s.b)
+    assert a_h0 == pytest.approx(s.a / (s.a - s.b), abs=1e-6) and h0 > 0
+    for p, tol in ((0.02, 0.03), (0.05, 0.03)):  # la aproximación ignora el exceso: cerca, no igual
+        assert sprt_wald_aprox(p, 0.02, 0.05, s.a, s.b)[0] == pytest.approx(
+            s.exacto(p)[0] if p == 0.02 else s.exacto(p)[0], abs=tol)
+    assert sprt_wald_aprox(0.02, 0.02, 0.05, s.a, s.b)[0] == pytest.approx(0.95, abs=0.01)  # 1 − α de Wald
+
+
+def test_repetir_sprt_con_malas_reales():
+    from golillas.estadistica import SPRT, repetir_sprt
+
+    s = SPRT.wald(0.005, 0.02, n_max=523, c_max=5)
+    r = repetir_sprt([True, True, True, True] + [False] * 5, 0.005, 0.02, s.a, s.b)
+    assert r["decision"] == "rechaza" and r["en_mala"] <= 4 and r["perdidas_al_decidir"] == r["en_mala"]
+    r = repetir_sprt([False] * 1000, 0.005, 0.02, s.a, s.b)
+    assert r["decision"] == "acepta" and r["perdidas_al_decidir"] == 0
+    r = repetir_sprt([False] * 5, 0.005, 0.02, s.a, s.b)
+    assert r["decision"] == "sin decisión" and np.isnan(r["en_mala"])
+    # coincide con SPRT.recorrer cuando la decisión llega antes del tope
+    seq = [False] * 30 + [True] * 6
+    d, n, perd = SPRT(0.005, 0.02, s.a, s.b, 523, 5).recorrer(seq)
+    assert (r2 := repetir_sprt(seq, 0.005, 0.02, s.a, s.b))["decision"] == d and r2["en_mala"] == n
+
+
+def test_n_cero_fallas_y_plan_fijo_del_adr_0022():
+    from golillas.estadistica import n_cero_fallas, plan_fijo, sprt_promedio
+
+    assert n_cero_fallas(0.02) == 149 == n_minimo(0.02, 0)
+    assert n_cero_fallas(0.005) == n_minimo(0.005, 0) == 598
+    n, c = plan_fijo(0.02, 0.05)
+    assert p_aceptar(n, c, 0.02) >= 0.95 and p_aceptar(n, c, 0.05) <= 0.05
+    assert not any(p_aceptar(n - 1, k, 0.02) >= 0.95 and p_aceptar(n - 1, k, 0.05) <= 0.05 for k in range(n))
+    m0, m1 = sprt_promedio(0.02, 0.05)  # Wald: bastante menos que la prueba fija
+    assert 0 < m0 < n and 0 < m1 < n
+    with pytest.raises(ValueError):
+        plan_fijo(0.5, 0.5001)
+
+
+def test_plan_sin_solucion_dentro_de_n_max():
+    with pytest.raises(ValueError, match="no hay plan"):
+        plan(0.0, 0.02, n_max=10)
+
+
+def test_cota_superior_con_k_igual_n_es_1_y_bilateral_borde():
+    assert intervalo_bilateral(0, 10)[0] == 0.0 and intervalo_bilateral(10, 10)[1] == 1.0
+    assert all(np.isnan(intervalo_bilateral(0, 0)))
+    assert n_minimo(0.02, 2) == 313

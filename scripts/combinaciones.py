@@ -37,14 +37,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest
+
+from golillas.metricas import mcnemar, punto_roc
 
 RESULTADOS = Path(__file__).resolve().parents[1] / "resultados"
 HUMO = "--humo" in sys.argv
 SUF = "_humo" if HUMO else ""
 DECIDEN = ("kaggle", "edge_impulse") if HUMO else ("manta_red_washer", "manta_yellow_green_washer")
 FALSAS_MAX, NO_DET_MAX, MS_MAX = 0.05, 0.02, 100.0  # criterio AIAG «aceptable» y latencia del ADR 0017
-P_MCNEMAR = 0.05  # dos colas, la misma confianza (95 %) de los IC del ADR 0017
 
 
 def leer():
@@ -57,28 +57,6 @@ def leer():
         if not r.aplica or isinstance(getattr(r, "error", None), str)
     ]
     return P, ms, fuera
-
-
-def punto_roc(s: np.ndarray, mala: np.ndarray) -> tuple[float, int, int]:
-    """(umbral, malas detectadas, buenas retiradas) con el umbral más permisivo de ≤ floor(5 % · buenas) falsas.
-
-    Un puntaje infinito (la clásica no logró medir la pieza) se retira siempre.
-    """
-    b = np.sort(s[~mala])[::-1]
-    k = math.floor(FALSAS_MAX * len(b))
-    n_inf = int(np.isinf(b).sum())
-    if n_inf > k:
-        return math.inf, int(np.isinf(s[mala]).sum()), n_inf
-    u = b[k] if k < len(b) else -math.inf
-    return float(u), int((s[mala] > u).sum()), int((b > u).sum())
-
-
-def mcnemar(a_bien: np.ndarray, b_bien: np.ndarray) -> int:
-    """+1 si A acierta significativamente más piezas que B, −1 si menos, 0 si no se distinguen."""
-    n10, n01 = int((a_bien & ~b_bien).sum()), int((~a_bien & b_bien).sum())
-    if n10 + n01 == 0 or binomtest(n10, n10 + n01).pvalue >= P_MCNEMAR:
-        return 0
-    return 1 if n10 > n01 else -1
 
 
 def main():

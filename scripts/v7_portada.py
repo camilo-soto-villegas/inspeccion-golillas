@@ -14,7 +14,6 @@ comercial (data/ATRIBUCIONES.md). Las imágenes del dataset no se suben al repo.
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 
@@ -29,16 +28,7 @@ from matplotlib.patches import Rectangle  # noqa: E402
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 from golillas import conjuntos, sello  # noqa: E402
-
-
-def _modulo(nombre: str):
-    spec = importlib.util.spec_from_file_location(nombre, RAIZ / "scripts" / f"{nombre}.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
-
-
-pod = _modulo("v7_c1_pod")  # solo por sus colores
+from golillas import paleta as pod  # noqa: E402  (solo por sus colores)
 
 TIPO = "manta_red_washer"
 MALA = "mechanics_red_washer_02103"  # fragmento; retirado por los 7 métodos (e13_metodos_puntajes.csv)

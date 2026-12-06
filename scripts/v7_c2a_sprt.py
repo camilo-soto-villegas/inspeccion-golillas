@@ -25,7 +25,6 @@ Segundos en CPU:
 
 from __future__ import annotations
 
-import importlib.util
 from math import log
 from pathlib import Path
 
@@ -35,22 +34,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from scipy.optimize import brentq  # noqa: E402
 
-from golillas.estadistica import SPRT, calibrar_sprt  # noqa: E402
+from golillas import paleta as pod  # noqa: E402
+from golillas.estadistica import SPRT, calibrar_sprt, repetir_sprt, sprt_wald_aprox  # noqa: E402
+from golillas.pod import CONJUNTOS, METODOS  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 RES, FIG = RAIZ / "resultados", RAIZ / "docs" / "figuras"
-
-
-def _modulo(nombre: str):
-    spec = importlib.util.spec_from_file_location(nombre, RAIZ / "scripts" / f"{nombre}.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
-
-
-pod = _modulo("v7_c1_pod")  # solo por la paleta y los nombres
 
 P0, P1, ALFA, BETA = 0.02, 0.05, 0.05, 0.05
 WALD = SPRT.wald(P0, P1, ALFA, BETA)  # tope en la prueba fija: 386 malas, acepta con 12 perdidas o menos
@@ -64,32 +54,12 @@ GRILLA = np.round(np.arange(0, 0.1001, 0.005), 3)
 
 def wald(p: float, A: float = WALD.a, B: float = WALD.b) -> tuple[float, float]:  # noqa: N803
     """(probabilidad de aceptar, número promedio de malas) con las aproximaciones de Wald (1945)."""
-    ez = p * Z_PIERDE + (1 - p) * Z_DETECTA
-    if p == 0:
-        return 1.0, B / Z_DETECTA
-    if abs(ez) < 1e-12:  # h = 0: el caso límite de Wald
-        return A / (A - B), -A * B / (p * Z_PIERDE**2 + (1 - p) * Z_DETECTA**2)
-
-    def g(h: float) -> float:
-        return p * (P1 / P0) ** h + (1 - p) * ((1 - P1) / (1 - P0)) ** h - 1
-
-    h = brentq(g, 1e-9, 60) if ez < 0 else brentq(g, -60, -1e-9)
-    ea, eb = np.exp(A * h), np.exp(B * h)
-    acepta = (ea - 1) / (ea - eb)
-    return float(acepta), float((acepta * B + (1 - acepta) * A) / ez)
+    return sprt_wald_aprox(p, P0, P1, A, B)
 
 
 def repetir(perdida: np.ndarray, A: float = A, B: float = B) -> dict:  # noqa: N803
     """Pasa una secuencia de malas (True = perdida) por el SPRT (por defecto, con los límites calibrados)."""
-    llr, d = 0.0, 0
-    for n, x in enumerate(perdida, start=1):
-        llr += Z_PIERDE if x else Z_DETECTA
-        d += int(x)
-        if llr >= A:
-            return dict(decision="rechaza", en_mala=n, perdidas_al_decidir=d)
-        if llr <= B:
-            return dict(decision="acepta", en_mala=n, perdidas_al_decidir=d)
-    return dict(decision="sin decisión", en_mala=np.nan, perdidas_al_decidir=d)
+    return repetir_sprt(perdida, P0, P1, A, B)
 
 
 def limite_rechazo(n: np.ndarray) -> np.ndarray:
@@ -132,8 +102,8 @@ def figura(plan: pd.DataFrame, manta: pd.DataFrame, pun: pd.DataFrame) -> None:
     ax.text(3, 9.5, "zona de rechazo", fontsize=8, color=pod.TINTA2, va="top")
     ax.text(157, 0.25, f"acepta desde la mala {ACEPTA_DESDE},\nsi no perdió ninguna", fontsize=8, color=pod.TINTA2,
             ha="right")
-    for conjunto, ls in zip(pod.CONJUNTOS, ("-", "--")):
-        for metodo in pod.METODOS:
+    for conjunto, ls in zip(CONJUNTOS, ("-", "--")):
+        for metodo in METODOS:
             s_ = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
             d = np.r_[0, np.cumsum(~s_.retira.to_numpy(bool))]
             r = manta[(manta.conjunto == conjunto) & (manta.metodo == metodo)].iloc[0]
@@ -149,8 +119,8 @@ def figura(plan: pd.DataFrame, manta: pd.DataFrame, pun: pd.DataFrame) -> None:
     ax.set_title("Repetición sobre MANTA (llena: roja; discontinua: amarillo-verde)", fontsize=10)
     ax = axs[3]
     etiquetas, y = [], 0
-    for conjunto, corto in zip(pod.CONJUNTOS, ("roja", "a-v")):
-        for metodo in pod.METODOS:
+    for conjunto, corto in zip(CONJUNTOS, ("roja", "a-v")):
+        for metodo in METODOS:
             r = manta[(manta.conjunto == conjunto) & (manta.metodo == metodo)].iloc[0]
             color = pod.NARANJA if metodo.startswith("clasica") else pod.AZUL
             if r.decision == "rechaza":
@@ -190,8 +160,8 @@ def main() -> None:
     plan.to_csv(RES / "v7_c2a_plan.csv", index=False, float_format="%.6g")
     pun = pd.read_csv(RES / "e13_metodos_puntajes.csv")
     manta = []
-    for conjunto in pod.CONJUNTOS:
-        for metodo in pod.METODOS:
+    for conjunto in CONJUNTOS:
+        for metodo in METODOS:
             s = pun[(pun.conjunto == conjunto) & (pun.metodo == metodo) & pun.mala].sort_values("pieza")
             perdida = ~s.retira.to_numpy(bool)
             w = repetir(perdida, WALD.a, WALD.b)
