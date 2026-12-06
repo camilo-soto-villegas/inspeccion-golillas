@@ -10,14 +10,14 @@ Hay que distinguir dos límites que no son lo mismo:
 - **Capacidad** = piezas por segundo que la visión procesa: N trabajadores en paralelo / latencia. Si la cinta trae más piezas que eso se arma una cola y las decisiones llegan cada vez más tarde, aunque la latencia sola cupiera en el plazo. Más trabajadores sí lo arreglan.
 
 ## Cómo se simuló
-- **Piezas:** cada pieza de la línea es una de las piezas de prueba de MANTA (tabletas roja y amarillo-verde, 222 y 216 piezas) con la decisión que e13 ya guardó (`retira` en `resultados/e13_metodos_puntajes.csv`); se recorren en orden al azar dentro de su clase. No se abre ninguna imagen.
+- **Piezas:** cada pieza de la línea es una de las piezas de prueba de MANTA (golillas roja y amarillo-verde, 222 y 216 piezas) con la decisión que e13 ya guardó (`retira` en `resultados/e13_metodos_puntajes.csv`); se recorren en orden al azar dentro de su clase. No se abre ninguna imagen.
 - **Latencia:** la p95 si el CSV trae `ms_cpu_p95`; **el de la v7 no la trae, así que se usa la mediana (`ms_cpu`)**, medida en CPU de 4 hilos. Con la mediana el sistema sale algo mejor de lo que saldría con la p95. La corrida v8 (`--sufijo _v8`) usará la p95 si la trae. Ningún método se midió en GPU para esta tabla.
 - **Línea:** el simulador por eventos con la estrategia elegida en e07 (**encoder**), 1.000 piezas por corrida, 20 % de malas (para tener ~200 por tasa), filas generadas como en e07, y la física con fuente (válvula, captura; [docs/valores.md](../valores.md) filas 53 a 55). El chorro, el encoder y el sensor valen lo del modelo viejo: sus supuestos se barren en el [ADR 0012](0012-p7-linea.md).
-- **Barrido:** cinta a 25, 50, 100, 250, 500 y 1.000 mm/s; 1 y 4 trabajadores en paralelo. 7 métodos × 2 tabletas × 6 velocidades × 2 = 168 corridas. AnomalyDINO no corrió en e13 y no está.
+- **Barrido:** cinta a 25, 50, 100, 250, 500 y 1.000 mm/s; 1 y 4 trabajadores en paralelo. 7 métodos × 2 golillas × 6 velocidades × 2 = 168 corridas. AnomalyDINO no corrió en e13 y no está.
 - **Pérdidas de una mala que pasa**, que suman exacto: no vista (el detector la dejó pasar) + plazo (la decisión llegó tarde) + soplo (el chorro no la sacó).
 
 ## Resultado
-«Malas que pasan / buenas retiradas», en %, promedio de las dos tabletas (cada tableta por separado está en `resultados/e16_sistema.csv`). El detector solo son las mismas piezas sin línea; cada celda del sistema sale de ~200 malas y ~800 buenas.
+«Malas que pasan / buenas retiradas», en %, promedio de las dos golillas (cada golilla por separado está en `resultados/e16_sistema.csv`). El detector solo son las mismas piezas sin línea; cada celda del sistema sale de ~200 malas y ~800 buenas.
 
 | Método | Latencia (ms) | Detector solo | 25 mm/s, 1 trab. | 25, 4 | 100, 1 | 100, 4 | 500, 1 | 500, 4 |
 |---|---|---|---|---|---|---|---|---|

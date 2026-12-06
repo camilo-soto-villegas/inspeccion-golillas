@@ -161,7 +161,7 @@ def figura(T: pd.DataFrame, nombre: str, estrategia: str):
                 ax.set_xticks(VELOCIDADES, [str(v) for v in VELOCIDADES], fontsize=7)
     h, et = axs[0, 0].get_legend_handles_labels()
     fig.legend(h, et, loc="lower center", ncol=3, fontsize=8, bbox_to_anchor=(0.5, -0.02))
-    fig.suptitle(f"Sistema simulado contra detector solo ({estrategia}, promedio de las 2 tabletas de MANTA; "
+    fig.suptitle(f"Sistema simulado contra detector solo ({estrategia}, promedio de las 2 golillas de MANTA; "
                  "naranja: el plazo iguala la latencia)", x=0.01, ha="left", fontsize=10, color=TINTA2)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     guardar(fig, nombre)
