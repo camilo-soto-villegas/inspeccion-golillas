@@ -39,3 +39,32 @@ En norea-node, después de e15 parte B y mirando `nvidia-smi`. Antes, `--humo --
 **Tableta roja (exploratorio, 6 dic).** Corrió antes que e13: `forma` sola detecta 251 de 524 protrusiones y 277 de 586 malas, retirando 23 de 1.186 buenas; fusionada con Dinomaly sin recorte o con AnomalyDINO a 350 px detecta menos protrusiones (121 y 131), porque la fusión le deja a cada componente la mitad del α. Tabla y lectura en el [ADR 0026](0026-observabilidad-protrusion.md), sección H3. No cambia el ADR 0024.
 
 **Humo (6 dic).** El primer humo en CPU murió por memoria RAM del servidor al llegar a Dinomaly (corría en paralelo con e15). Se repitió en la GPU, ya sin e15: `--humo --sufijo _v8 --semillas 0,1` (64 min) y `--humo --sufijo _v8_1vista --vistas 1` (4 min), los dos completos y sin errores, con α', p95 y p99 en las tablas y el calendario de Dinomaly terminado. La corrida principal partió el 6 dic a las 09:19 en el commit `2643ac9`, sin cambios locales. **Interrupción:** a los 5 min se detuvo para reiniciar el servidor (12 días encendido, swap en uso; pedido de Camilo), antes de escribir ningún resultado; alcanzó a imprimir las 4 clásicas de la golilla roja, que son deterministas y no tienen nada que elegir. Se relanzó igual, mismo commit y comando, a las 09:26 (`e13_v8_interrumpida.log` queda en el servidor).
+
+**Corrida principal, 5 vistas (terminó el 6 dic a las 20:31, salida 0, 665 min).** **Ninguno cumple** en las dos golillas: el hallazgo de la v7 se mantiene con el protocolo corregido (`resultados/e13_metodos_v8.csv`, `DECISIÓN enfoque_v5_v8: ninguno`). Todos quedan «inaceptable» del AIAG en las dos golillas, y también con α = 3 % sin corregir. La tabla v7 → v8 está en `resultados/e18_v7_vs_v8.csv` (`experimentos/e18_v7_v8.py`); antes de calcular nada, rehace el umbral α' y la decisión de e13 pieza por pieza y exige que calcen (calzan en las 20 filas).
+
+| Método | Roja v7 → v8 (detecta / falsas, de 74 y 148) | Amarillo-verde v7 → v8 (de 72 y 144) | ms CPU v8 (mediana) |
+|---|---|---|---|
+| clasica_v3_6 | 37/4 → 38/3 | 27/4 → 26/1 | 13 |
+| superficial (nueva) | — → 43/5 | — → 26/1 | 3 |
+| forma (nueva) | — → 35/1 | — → 28/8 | 5 |
+| patchcore_propio | 54/5 → 51/3 | 44/4 → 37/2 | 260 |
+| patchcore | 63/6 → 57/2 | 43/6 → 37/4 | 2.835 |
+| padim | 47/5 → 36/1 | 31/5 → 22/2 | 193 |
+| anomalydino | sin medir → 65/0 | sin medir → 58/4 | sin medir (ver abajo) |
+| dinomaly | 70/5 → 69/4 | 54/4 → 50/0 | 4.535 |
+| winclip | 52/3 → 49/3 | 49/10 → 47/7 | 11.391 |
+
+Causas de las diferencias, cuando se conocen:
+- **α'.** Con 289 que calibran, α' = 1,99 % (roja) y 2,00 % (amarillo-verde) en vez de 3 %: el umbral sube y todos detectan algo menos. Con α = 3 % (solo informa), la v8 vuelve a los números de la v7 en los métodos deterministas (patchcore_propio 54 y 44, dinomaly 70 y 54, winclip 52 y 49).
+- **Semilla (#27).** PaDiM y PatchCore no tenían semilla en la v7; con α = 3 % la v8 da 41 y 29 (PaDiM) y 62 y 42 (PatchCore), dentro de la variación entre semillas de abajo.
+- **AnomalyDINO no tenía resultados en la v7.** Su latencia en GPU se quedaba sin memoria (pide ~2,8 GB por pieza en la GTX 1060) y el `try` que mezclaba fases (#20) botaba también la detección. En la v8 la detección quedó medida (la mejor sin entrenamiento: AUC 0,985 y 0,960), pero el mismo error de GPU dejó **sin latencia de CPU** (`error_latencia`). Desviación: se corrigió en `c677b2b` (la GPU solo informa; su falta de memoria ya no impide medir la CPU) y la latencia de CPU de AnomalyDINO se mide aparte, con `--metodos anomalydino` (corrida parcial, que no guarda decisión), después del brazo de 1 vista. No puede cambiar la decisión: con 9 de 74 y 14 de 72 malas sin detectar ya es «inaceptable».
+
+**Semillas (#18), sensibilidad mín.–máx. entre 0, 1 y 2.** Roja: patchcore_propio 69–77 %, patchcore 73–77 %, padim 49–54 %, dinomaly 93 % (las tres iguales), anomalydino 88 % (determinista). Amarillo-verde: patchcore_propio 51–54 %, patchcore 47–58 %, padim 31–38 %, dinomaly 65–71 %, anomalydino 81 %. El falso rechazo varía entre 0 y 4,9 %. Ninguna semilla hace «aceptable» a ningún método (`resultados/e13_semillas_resumen_v8.csv`).
+
+**Híbridos (#14, `resultados/e17_hibridos_v8.csv`).** Ninguno cumple. Clásico (clasica_v3_6 + superficial, 16 ms en serie): 44/74 con 2 falsas y 27/72 con 1. Completo (+ dinomaly, 4,6 s en serie y 4,5 s en paralelo): 60/74 con 2 y 30/72 con 0. El completo detecta **menos** que Dinomaly solo en la amarillo-verde (30 contra 50), porque Bonferroni le deja a cada componente α'/3 y sube su umbral; fusionar no compensa ese costo aquí.
+
+**Línea simulada (e16, `resultados/e16_sistema_v8.csv`, encoder).** Velocidad máxima de cinta sin pérdidas de plazo ni de capacidad, con 1 y 4 trabajadores: las clásicas, superficial y forma, 1.000 mm/s; padim, 250 y 1.000; patchcore_propio, 250 y 500; patchcore, 25 y 50; dinomaly, ninguna con 1 y 50 con 4; winclip, ninguna. AnomalyDINO queda fuera hasta medir su latencia.
+
+**Desviación del pre-registro:** e13 no escribió la columna con α = 3 % sin corregir que pedía la sección Reglas. Se calculó después en e18 con los puntajes guardados, sin elegir nada, y con la verificación de arriba.
+
+*(Pendiente: el brazo de 1 vista, `_v8_1vista`, que corre desde las 20:31, y la latencia de CPU de AnomalyDINO.)*
