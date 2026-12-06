@@ -26,7 +26,7 @@ from golillas import conjuntos, sello
 from golillas.datos import RESULTADOS
 from golillas.decision import estados, retiradas, umbral_conformal
 from golillas.estadistica import alfa_con_no_medidas, cota_superior
-from golillas.metodos.ia import MODELOS, Anomalib
+from golillas.metodos.ia import MODELOS, Anomalib, sembrar
 
 C = sello.TABLETA
 ALFA, BLOQUE = 0.03, 200
@@ -46,6 +46,7 @@ class Origen(Anomalib):
     def _nuevo(self):
         import anomalib.models as am
 
+        sembrar(self.semilla)
         cls = getattr(am, MODELOS[self.nombre])
         if self.nombre == "dinomaly":
             pre = cls.configure_pre_processor(image_size=(self.lado, self.lado), crop_size=self.recorte)
