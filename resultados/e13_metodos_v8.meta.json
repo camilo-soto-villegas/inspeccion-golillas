@@ -1,0 +1,53 @@
+{
+  "adoptado": false,
+  "alfa": 0.03,
+  "commit": "2643ac9b7b051d01728432f24d401bc2ed839a12",
+  "commit_sucio": false,
+  "cuda": "12.6",
+  "deciden": [
+    "manta_red_washer",
+    "manta_yellow_green_washer"
+  ],
+  "dispositivo": "NVIDIA GeForce GTX 1060 6GB",
+  "elegido": null,
+  "fecha": "2026-12-06T23:31:32+00:00",
+  "gpu": "NVIDIA GeForce GTX 1060 6GB",
+  "humo": false,
+  "librerias": {
+    "anomalib": "2.7.1",
+    "numpy": "2.5.4",
+    "opencv-python-headless": "5.1.0.95",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.14.1+cu126"
+  },
+  "metodos": [
+    "clasica_4",
+    "clasica_v3_6",
+    "superficial",
+    "forma",
+    "patchcore_propio",
+    "patchcore",
+    "padim",
+    "anomalydino",
+    "dinomaly",
+    "winclip"
+  ],
+  "minutos": 665.0,
+  "ms_max": 100.0,
+  "n_latencia": 50,
+  "ninguno_cumple": true,
+  "opciones": {},
+  "paquete": "golillas 0.8.0",
+  "parcial": false,
+  "plataforma": "Linux x86_64",
+  "python": "3.12.16",
+  "semilla": 0,
+  "semillas": [
+    0,
+    1,
+    2
+  ],
+  "sufijo": "_v8",
+  "vistas": 5
+}

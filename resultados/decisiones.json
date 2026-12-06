@@ -154,5 +154,35 @@
       "MANTA amarillo-verde·dinomaly": "54.0/72.0 malas, 4.0/144.0 falsas, inaceptable, 4642 ms",
       "MANTA amarillo-verde·winclip": "49.0/72.0 malas, 10.0/144.0 falsas, inaceptable, 10859 ms"
     }
+  },
+  "enfoque_v5_v8": {
+    "opcion": "ninguno",
+    "criterio": "ADR 0017: en cada golilla de MANTA, no detección ≤ 2 % y falsas ≤ 5 % (AIAG aceptable) con umbral conformal α' (α = 3 % corregido por las no medidas, ADR 0029), y ≤ 100 ms por pieza en la CPU del servidor; gana la mayor detección media; empate ≤ 2 puntos → clásica, sin entrenamiento, con entrenamiento, texto; después, la más rápida",
+    "experimento": "e13",
+    "adoptado": false,
+    "ninguno_cumple": true,
+    "detalle": {
+      "MANTA roja·clasica_4": "36/74 malas, 1/148 falsas, inaceptable, 13 ms",
+      "MANTA roja·clasica_v3_6": "38/74 malas, 3/148 falsas, inaceptable, 13 ms",
+      "MANTA roja·superficial": "43/74 malas, 5/148 falsas, inaceptable, 3 ms",
+      "MANTA roja·forma": "35/74 malas, 1/148 falsas, inaceptable, 5 ms",
+      "MANTA roja·patchcore_propio": "51/74 malas, 3/148 falsas, inaceptable, 260 ms",
+      "MANTA roja·patchcore": "57/74 malas, 2/148 falsas, inaceptable, 2835 ms",
+      "MANTA roja·padim": "36/74 malas, 1/148 falsas, inaceptable, 193 ms",
+      "MANTA roja·anomalydino": "65/74 malas, 0/148 falsas, inaceptable, nan ms",
+      "MANTA roja·dinomaly": "69/74 malas, 4/148 falsas, inaceptable, 4535 ms",
+      "MANTA roja·winclip": "49/74 malas, 3/148 falsas, inaceptable, 11391 ms",
+      "MANTA amarillo-verde·clasica_4": "26/72 malas, 2/144 falsas, inaceptable, 13 ms",
+      "MANTA amarillo-verde·clasica_v3_6": "26/72 malas, 1/144 falsas, inaceptable, 13 ms",
+      "MANTA amarillo-verde·superficial": "26/72 malas, 1/144 falsas, inaceptable, 3 ms",
+      "MANTA amarillo-verde·forma": "28/72 malas, 8/144 falsas, inaceptable, 5 ms",
+      "MANTA amarillo-verde·patchcore_propio": "37/72 malas, 2/144 falsas, inaceptable, 235 ms",
+      "MANTA amarillo-verde·patchcore": "37/72 malas, 4/144 falsas, inaceptable, 2941 ms",
+      "MANTA amarillo-verde·padim": "22/72 malas, 2/144 falsas, inaceptable, 187 ms",
+      "MANTA amarillo-verde·anomalydino": "58/72 malas, 4/144 falsas, inaceptable, nan ms",
+      "MANTA amarillo-verde·dinomaly": "50/72 malas, 0/144 falsas, inaceptable, 4598 ms",
+      "MANTA amarillo-verde·winclip": "47/72 malas, 7/144 falsas, inaceptable, 10775 ms"
+    },
+    "vistas": 5
   }
 }

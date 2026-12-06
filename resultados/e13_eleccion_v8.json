@@ -1,0 +1,21 @@
+{
+ "elegido": null,
+ "ninguno_cumple": true,
+ "adoptado": false,
+ "alfa": 0.03,
+ "deciden": [
+  "manta_red_washer",
+  "manta_yellow_green_washer"
+ ],
+ "ms_max": 100.0,
+ "minutos": 665.0,
+ "vistas": 5,
+ "parcial": false,
+ "humo": false,
+ "semillas": [
+  0,
+  1,
+  2
+ ],
+ "dispositivo": "NVIDIA GeForce GTX 1060 6GB"
+}
