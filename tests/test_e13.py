@@ -29,7 +29,7 @@ def _piezas(n, grupo, malas=False, base=0):
 
 @pytest.fixture
 def datos(monkeypatch):
-    monkeypatch.setattr(e13, "particion", lambda c: (_piezas(6, "ajusta"), _piezas(40, "calibra", base=100),
+    monkeypatch.setattr(e13, "particion", lambda c: (_piezas(6, "ajusta"), _piezas(200, "calibra", base=1000),
                                                       _piezas(20, "prueba", malas=True, base=200)))
     monkeypatch.setattr(e13, "N_LATENCIA", 4)
 

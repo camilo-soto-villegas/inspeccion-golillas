@@ -64,6 +64,7 @@ from matplotlib import pyplot as plt
 from golillas import conjuntos
 from golillas.datos import RAIZ
 from golillas.decision import Estado, clase_aiag, estados, ic_exacto, retiradas, umbral_conformal
+from golillas.estadistica import alfa_con_no_medidas
 from golillas.metodos import EXPLICA, FAMILIA, METODOS, crear
 from golillas.metodos.clasica import leer_perfil, perfil
 from golillas.metricas import auc, auc_ic
@@ -260,7 +261,7 @@ def correr(nombre, per, aj, ca, pr, semilla, latencia):
     Una fase que falla corta las siguientes, salvo la latencia: es la última y su fallo deja intactas las
     métricas de detección (el método queda con `ms_cpu` = NaN y `error_latencia`).
     """
-    r = dict(met=None, u=np.nan, S=None, lat=None, errores={})
+    r = dict(met=None, u=np.nan, S=None, Sc=None, alfa=ALFA, no_medidas=0, lat=None, errores={})
     try:
         r["met"] = crear(nombre, per, **opciones(nombre, semilla))
         r["met"].ajustar(aj)
@@ -268,7 +269,11 @@ def correr(nombre, per, aj, ca, pr, semilla, latencia):
         r["errores"]["ajuste"] = repr(e)[:400]
         return r
     try:
-        r["u"] = umbral_conformal(r["met"].puntajes_vistas(ca).max(1), ALFA)
+        r["Sc"] = r["met"].puntajes_vistas(ca)
+        # α corregido por las buenas que calibran y no se pudieron medir (#7, ADR 0024), como en e14
+        r["no_medidas"] = int((~np.isfinite(r["Sc"]).all(1)).sum())
+        r["alfa"] = alfa_con_no_medidas(ALFA, r["no_medidas"], len(ca))
+        r["u"] = umbral_conformal(r["Sc"].max(1), r["alfa"])
     except Exception as e:  # noqa: BLE001
         r["errores"]["calibracion"] = repr(e)[:400]
         return r
@@ -343,7 +348,11 @@ def evaluar(conjunto, per=None, decide=True, metodos=None, semillas=()):
         if fam == "clasica":
             info["sin_medir_ajusta"] = met.sin_medir
         lat = columnas_latencia(r["lat"])
-        T.append({**base, "aplica": True, "umbral": u, **metricas(y, s, est), **lat, **fila_err,
+        for p, fila in zip(c_, r["Sc"]):  # las que calibran, para fusionar detectores sin reentrenar (#14)
+            CALIBRA.append(dict(conjunto=conjunto, metodo=nombre, pieza=p.id, s=float(np.max(fila)),
+                                **{f"s_v{k}": float(v) for k, v in enumerate(fila)}))
+        T.append({**base, "aplica": True, "umbral": u, "alfa_prima": r["alfa"], "no_medidas_calibra": r["no_medidas"],
+                  **metricas(y, s, est), **lat, **fila_err,
                   "advertencia": info.get("advertencia", np.nan), "s_total": time.time() - t1,
                   "info": json.dumps(info, default=float)})
         for p, si, ri, fila in zip(pr, s, retira, S):
@@ -417,8 +426,11 @@ def elegir(T):
     return M, emp.sort_values(["explica", "ms_media"]).index[0]
 
 
+CALIBRA: list[dict] = []  # puntajes de las que calibran, por método (se guardan como e13_<nombre>_calibra)
+
+
 def guardar_tablas(nombre, T, P, D, V, E=None):
-    for sufijo, filas in (("", T), ("_puntajes", P), ("_por_defecto", D), ("_por_vista", V)):
+    for sufijo, filas in (("", T), ("_puntajes", P), ("_por_defecto", D), ("_por_vista", V), ("_calibra", CALIBRA)):
         pd.DataFrame(filas).to_csv(RESULTADOS / f"e13_{nombre}{sufijo}{SUF}.csv", index=False)
     if E:
         pd.DataFrame(E).to_csv(RESULTADOS / f"e13_semillas{SUF}.csv", index=False)
