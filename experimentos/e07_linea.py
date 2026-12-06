@@ -2,7 +2,7 @@
 
 La visión es la real: cada golilla que pasa es una de las 21 fotos, girada 90°/180°/270°
 o espejada (8 versiones exactas), juzgada por un inspector calibrado SIN esa foto (para
-no hacer trampa) y con su tiempo de cómputo medido en norea-node.
+no hacer trampa; umbral conformal dejando una buena fuera, #28) y con su tiempo de cómputo medido en norea-node.
 
 Desde el #23 la línea se simula por eventos discretos (golillas/linea.py) y cada caso se corre con tres
 modelos: "viejo" (el simulador secuencial anterior, parámetros fijos), "eventos_fijo" (el simulador nuevo con los
@@ -44,20 +44,14 @@ COLORES = {"temporizador": NARANJA, "encoder": AQUA, "encoder+sensor": AZUL}
 
 
 def calibracion_sin(id_fuera):
-    """Calibración de Mahalanobis con las buenas reales, menos `id_fuera`."""
+    """Calibración del inspector con las buenas reales, menos `id_fuera`: el mismo umbral conformal que el
+    inspector v1 (Mahalanobis² y umbral dejando una buena fuera, #28, ADR 0011). Con 14 buenas el menor α es 1/15."""
     df = pd.read_csv(RESULTADOS / "e05_rasgos.csv")
     d = json.loads((RESULTADOS / "decisiones.json").read_text())
     F = d["rasgos"]["opcion"].split(",")
-    b = df[(df.split == "real") & (df.clase == "buena") & (df.id != id_fuera)][F].values
-    nombre = d["decision"]["opcion"]
-    m = dec.modelos()[nombre]
-    if nombre == "tolerancias":
-        m.k = d["decision"]["k"]
-    m.fit(b)
-    e = dec.Tolerancias(3).fit(b)
-    return dict(rasgos=F, modelo=nombre, parametros=m.parametros(),
-                explicacion=dict(mediana=e.med.tolist(), escala=e.esc.tolist(), k=3),
-                decisiones={p: v["opcion"] for p, v in d.items()})
+    cal = dec.calibrar_conformal(dict(rasgos=F), df[df.id != id_fuera])
+    cal["decisiones"] = {p: v["opcion"] for p, v in d.items()}
+    return cal
 
 
 def variante(arg):
@@ -175,6 +169,18 @@ def sensibilidad(vision, v0=500):
     S = pd.DataFrame(filas)
     S.to_csv(RESULTADOS / "e07_sensibilidad.csv", index=False)
     print(S.round(3).to_string())
+    # el arrastre del #23: con la fila generada (≥ 46 mm entre centros) y un chorro de ±7 mm no hay vecinas al
+    # alcance; con un chorro más ancho el simulador viejo no ve a las que van detrás de la mala
+    filas = []
+    for ancho in (7.0, 25.0, 50.0, 80.0):
+        for modelo in ("viejo", "eventos_fijo"):
+            par = Parametros(v0=v0, dt=0.0005, medio_ancho_soplo=ancho)
+            r = simular(par, "encoder", vision, duracion=172, semilla=7, motor=MODELOS[modelo][0]).resumen()
+            filas.append(dict(medio_ancho_mm=ancho, modelo=modelo, buenas_arrastradas=r["buenas_arrastradas"],
+                              malas_retiradas=r["malas_retiradas"]))
+    A = pd.DataFrame(filas)
+    A.to_csv(RESULTADOS / "e07_arrastre.csv", index=False)
+    print(A.round(3).to_string())
 
 
 def animar(estrategia, vision, v0=400, segundos=8.0, fps=20):
