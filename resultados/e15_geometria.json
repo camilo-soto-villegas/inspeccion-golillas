@@ -1,0 +1,249 @@
+{
+ "H1": {
+  "resultado": "se descarta",
+  "protrusion_bajo_1_celda_anomalydino": 0.0,
+  "protrusion_bajo_1_celda_dinomaly": 0.0,
+  "otros_bajo_1_celda_anomalydino": 0.07368421052631578,
+  "otros_bajo_1_celda_dinomaly": 0.0,
+  "vistas_protrusion": 2620,
+  "vistas_otros": 190
+ },
+ "H2": {
+  "resultado": "se descarta",
+  "protrusion_pierde_mas_de_la_mitad_en_el_recorte": 0.0,
+  "otros_pierden_mas_de_la_mitad": 0.0
+ },
+ "por_defecto": [
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "fragmentation",
+   "vistas": 64,
+   "piezas": 19,
+   "area_256_mediana": 914.4237670898438,
+   "contraste_mediana": 103.85786056518555,
+   "celdas_anomalydino_mediana": 4.520771882971939,
+   "celdas_dinomaly_mediana": 14.291379344706632,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "indentation",
+   "vistas": 5,
+   "piezas": 2,
+   "area_256_mediana": 857.2984619140625,
+   "contraste_mediana": 1.7574386596679688,
+   "celdas_anomalydino_mediana": 4.238353184291294,
+   "celdas_dinomaly_mediana": 13.39408033721301,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "multi_anomalies",
+   "vistas": 40,
+   "piezas": 10,
+   "area_256_mediana": 1684.6265258789062,
+   "contraste_mediana": 21.46583366394043,
+   "celdas_anomalydino_mediana": 8.328536675900828,
+   "celdas_dinomaly_mediana": 26.32210992307079,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "protrusion",
+   "vistas": 2620,
+   "piezas": 524,
+   "area_256_mediana": 39105.0078125,
+   "contraste_mediana": 67.84432601928711,
+   "celdas_anomalydino_mediana": 193.3292012117347,
+   "celdas_dinomaly_mediana": 606.1607342155612,
+   "frac_dinomaly_mediana": 0.9895313977689222
+  },
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "scratch",
+   "vistas": 50,
+   "piezas": 16,
+   "area_256_mediana": 2027.6048583984375,
+   "contraste_mediana": 17.461597442626953,
+   "celdas_anomalydino_mediana": 10.024169299067283,
+   "celdas_dinomaly_mediana": 31.67954923668686,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_tablet",
+   "defecto": "stain",
+   "vistas": 31,
+   "piezas": 15,
+   "area_256_mediana": 641.7586059570312,
+   "contraste_mediana": 16.807193756103516,
+   "celdas_anomalydino_mediana": 3.1727568957270407,
+   "celdas_dinomaly_mediana": 10.024952791175064,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "contamination",
+   "vistas": 5,
+   "piezas": 1,
+   "area_256_mediana": 2299.0,
+   "contraste_mediana": 41.61749267578125,
+   "celdas_anomalydino_mediana": 11.36590576171875,
+   "celdas_dinomaly_mediana": 35.917455556441325,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "fragmentation",
+   "vistas": 139,
+   "piezas": 28,
+   "area_256_mediana": 1079.0,
+   "contraste_mediana": 53.17383575439453,
+   "celdas_anomalydino_mediana": 5.33441162109375,
+   "celdas_dinomaly_mediana": 16.852353465800384,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "indentation",
+   "vistas": 12,
+   "piezas": 3,
+   "area_256_mediana": 1069.5,
+   "contraste_mediana": 41.277061462402344,
+   "celdas_anomalydino_mediana": 5.287445068359375,
+   "celdas_dinomaly_mediana": 16.71346547652264,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "multi_anomalies",
+   "vistas": 44,
+   "piezas": 9,
+   "area_256_mediana": 764.5,
+   "contraste_mediana": 58.054115295410156,
+   "celdas_anomalydino_mediana": 3.779571533203125,
+   "celdas_dinomaly_mediana": 11.940858179209183,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "protrusion",
+   "vistas": 5,
+   "piezas": 1,
+   "area_256_mediana": 350.0,
+   "contraste_mediana": 82.47904968261719,
+   "celdas_anomalydino_mediana": 1.7303466796875,
+   "celdas_dinomaly_mediana": 5.467461410833865,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "scratch",
+   "vistas": 31,
+   "piezas": 11,
+   "area_256_mediana": 424.0,
+   "contraste_mediana": 33.86628723144531,
+   "celdas_anomalydino_mediana": 2.09619140625,
+   "celdas_dinomaly_mediana": 6.627524862484056,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_red_washer",
+   "defecto": "stain",
+   "vistas": 60,
+   "piezas": 21,
+   "area_256_mediana": 614.5,
+   "contraste_mediana": 19.606674194335938,
+   "celdas_anomalydino_mediana": 3.037994384765625,
+   "celdas_dinomaly_mediana": 9.59742020587532,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "compression",
+   "vistas": 5,
+   "piezas": 1,
+   "area_256_mediana": 32514.0,
+   "contraste_mediana": 140.6652069091797,
+   "celdas_anomalydino_mediana": 160.74426020408163,
+   "celdas_dinomaly_mediana": 508.04603794642856,
+   "frac_dinomaly_mediana": 0.9999999215431521
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "crack",
+   "vistas": 5,
+   "piezas": 1,
+   "area_256_mediana": 347.0,
+   "contraste_mediana": 43.74170684814453,
+   "celdas_anomalydino_mediana": 1.71551513671875,
+   "celdas_dinomaly_mediana": 5.421230394013074,
+   "frac_dinomaly_mediana": 0.9999999193782905
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "fragmentation",
+   "vistas": 96,
+   "piezas": 20,
+   "area_256_mediana": 1640.5,
+   "contraste_mediana": 51.52969741821289,
+   "celdas_anomalydino_mediana": 8.110382080078125,
+   "celdas_dinomaly_mediana": 25.646814463089925,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "multi_anomalies",
+   "vistas": 33,
+   "piezas": 7,
+   "area_256_mediana": 1073.0,
+   "contraste_mediana": 30.258010864257812,
+   "celdas_anomalydino_mediana": 5.30474853515625,
+   "celdas_dinomaly_mediana": 16.76564492984694,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "peeling",
+   "vistas": 10,
+   "piezas": 2,
+   "area_256_mediana": 32026.5,
+   "contraste_mediana": 164.4842987060547,
+   "celdas_anomalydino_mediana": 158.33413384885205,
+   "celdas_dinomaly_mediana": 500.41918447066325,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "protrusion",
+   "vistas": 10,
+   "piezas": 2,
+   "area_256_mediana": 917.5,
+   "contraste_mediana": 23.77938461303711,
+   "celdas_anomalydino_mediana": 4.535980224609375,
+   "celdas_dinomaly_mediana": 14.222121413873166,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "scratch",
+   "vistas": 40,
+   "piezas": 12,
+   "area_256_mediana": 442.0,
+   "contraste_mediana": 16.818222045898438,
+   "celdas_anomalydino_mediana": 2.1851806640625,
+   "celdas_dinomaly_mediana": 6.9037123699577485,
+   "frac_dinomaly_mediana": 1.0
+  },
+  {
+   "conjunto": "manta_yellow_green_washer",
+   "defecto": "stain",
+   "vistas": 84,
+   "piezas": 27,
+   "area_256_mediana": 548.0,
+   "contraste_mediana": 23.261920928955078,
+   "celdas_anomalydino_mediana": 2.709228515625,
+   "celdas_dinomaly_mediana": 8.564062001753825,
+   "frac_dinomaly_mediana": 1.0
+  }
+ ]
+}

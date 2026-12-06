@@ -46,4 +46,25 @@ Se informan también los otros 5 defectos y el falso rechazo. Esto **no demuestr
 En norea-node, mirando `nvidia-smi` antes. La parte A es solo CPU. La parte B corre en segundo plano; los resultados van a `resultados/e15_*` y no tocan los de e14.
 
 ## Resultado
-*(Se completa después de correr, sin cambiar nada de lo de arriba. Las desviaciones se anotan con su razón.)*
+### Parte A (6 dic 2026, `python experimentos/e15_observabilidad.py --geometria`, 24 s en norea)
+Se midieron 2.810 vistas con defecto de la tableta y 579 de las golillas (`resultados/e15_geometria.csv`, `e15_geometria.json`, `e15_cruce.csv`).
+
+| Defecto (tableta) | Vistas | Área mediana a 256 px | Celdas en AnomalyDINO | Celdas en Dinomaly | Contraste (gris) |
+|---|---|---|---|---|---|
+| protrusion | 2.620 (las 5 vistas de cada una de las 524) | **39.105 px² (60 % de la vista)** | 193 | 606 | 68 |
+| fragmentation | 64 | 914 | 4,5 | 14 | 104 |
+| scratch | 50 | 2.028 | 10 | 32 | 17 |
+| multi_anomalies | 40 | 1.685 | 8,3 | 26 | 21 |
+| stain | 31 | 642 | 3,2 | 10 | 17 |
+| indentation | 5 | 857 | 4,2 | 13 | 2 |
+
+**Lectura con las reglas fijadas:**
+- **H1 · Tamaño: «se descarta» por la regla, pero la regla no se puede aplicar a la protrusión (desviación).** Ninguna vista con protrusión queda bajo 1 celda: la máscara cubre en promedio el 60 % de la vista. Al comparar la máscara con la silueta de la tableta (Otsu), el IoU mediano es **0,97** (p10 = 0,95) en las 2.620 vistas, y de 0,01 a 0,06 en los otros defectos. **MANTA anota la protrusión como la tableta entera**, en sus 5 vistas: la máscara no localiza el defecto, así que no sirve para medir su tamaño. La regla de H1 supuso que la máscara marca el defecto, y para la protrusión eso no se cumple. H1 queda **sin poder decidirse con las máscaras**; la parte B la prueba por otro camino.
+- **H2 · Recorte: se descarta.** Ninguna vista con protrusión pierde más de la mitad de su área en el recorte de Dinomaly (la mediana conserva el 99 %): la tableta entera cabe en el recorte central.
+- **Lo que sí muestra:** la protrusión no es un detalle chico que se pierde, sino una anomalía que MANTA atribuye a **toda la pieza**. Los métodos por parches comparan cada trozo de la imagen con trozos de buenas; un cambio de forma global puede dejar cada trozo con aspecto normal. Esa es una hipótesis nueva (**H3 · Forma global**, no verificada) que se prueba con el detector de forma del [ADR 0027](0027-fusion-y-forma.md), según el [ADR 0029](0029-e13-v8-remedicion.md).
+- **Cruce con e14 (solo informa):** en la protrusión, cada método marca del 1 % al 8 % de las vistas, sin relación con el tercil de área (que aquí es el tamaño de la tableta, no del defecto). En los otros 5 defectos la detección sí sube con el tamaño: AnomalyDINO marca el 72 % de las vistas del tercil chico y el 89 % del grande.
+
+**Golillas (mismo análisis, solo informa).** En las golillas las máscaras sí localizan el defecto. Solo el 1 % (Dinomaly) al 7 % (AnomalyDINO) de las 579 vistas con defecto quedan bajo 1 celda: casi todos los defectos son **observables** en la entrada de cada modelo. Donde la detección cae, lo que pesa es el contraste más que el tamaño: en la golilla amarillo-verde Dinomaly marca entre 0 % y 15 % de las vistas con raya (de 3,6 a 22 celdas, contraste mediano 17), y la mancha pasa de 18 % en el tercil chico a 100 % en el grande. Esta es la columna «observable en la entrada del modelo» que pedía [#10](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/10).
+
+### Parte B
+*(Corriendo en norea.)*
