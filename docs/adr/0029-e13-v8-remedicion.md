@@ -63,7 +63,7 @@ Causas de las diferencias, cuando se conocen:
 
 **Híbridos (#14, `resultados/e17_hibridos_v8.csv`).** Ninguno cumple. Clásico (clasica_v3_6 + superficial, 16 ms en serie): 44/74 con 2 falsas y 27/72 con 1. Completo (+ dinomaly, 4,6 s en serie y 4,5 s en paralelo): 60/74 con 2 y 30/72 con 0. El completo detecta **menos** que Dinomaly solo en la amarillo-verde (30 contra 50), porque Bonferroni le deja a cada componente α'/3 y sube su umbral; fusionar no compensa ese costo aquí.
 
-**Línea simulada (e16, `resultados/e16_sistema_v8.csv`, encoder).** Velocidad máxima de cinta sin pérdidas de plazo ni de capacidad, con 1 y 4 trabajadores: las clásicas, superficial y forma, 1.000 mm/s; padim, 250 y 1.000; patchcore_propio, 250 y 500; patchcore, 25 y 50; dinomaly, ninguna con 1 y 50 con 4; winclip, ninguna. AnomalyDINO queda fuera hasta medir su latencia.
+**Línea simulada (e16, `resultados/e16_sistema_v8.csv`, encoder).** Velocidad máxima de cinta sin pérdidas de plazo ni de capacidad **en las dos golillas**, con 1 y 4 trabajadores: las clásicas, superficial y forma, 1.000 mm/s; padim, 250 y 1.000; patchcore_propio, 250 y 500; patchcore, ninguna con 1 (en la amarillo-verde) y 50 con 4; dinomaly, ninguna con 1 y 25 con 4 (su p95 en la roja no alcanza el plazo a 50 mm/s); winclip, ninguna. AnomalyDINO queda fuera hasta medir su latencia.
 
 **Desviación del pre-registro:** e13 no escribió la columna con α = 3 % sin corregir que pedía la sección Reglas. Se calculó después en e18 con los puntajes guardados, sin elegir nada, y con la verificación de arriba.
 
