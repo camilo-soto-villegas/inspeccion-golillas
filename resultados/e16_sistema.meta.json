@@ -1,0 +1,7 @@
+{
+  "commit": "9e1fda003e3be72f870d94e058d20f7c53586b23",
+  "experimento": "experimentos/e16_sistema.py",
+  "fecha": "2026-12-06T02:16:52-03:00",
+  "mensaje": "e16: el sistema simulado con los detectores de e13; tabla de tasas del sistema contra las del detector y supuestos que debe medir una planta, ADR 0028 (#24)",
+  "reconstruido": true
+}

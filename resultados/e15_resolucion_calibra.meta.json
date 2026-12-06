@@ -1,0 +1,7 @@
+{
+  "commit": "9b23c327ac6368d3ffc703b5dcf96f2a7ebeb0b4",
+  "experimento": "experimentos/e15_resolucion.py",
+  "fecha": "2026-12-06T09:22:31-03:00",
+  "mensaje": "ADR 0026 parte B y H3: ni la resolución ni el recorte explican la protrusión (AnomalyDINO 70/524, Dinomaly 43/524); forma sola detecta 251/524 y fusionar con IA la empeora (exploratorio, #10). e17 informa el α' que usó cada componente (antes, la columna no era la de la fusión). README §2 y ADR 0029: humo y tableta",
+  "reconstruido": true
+}

@@ -1,0 +1,7 @@
+{
+  "commit": "3db10b178c12a846f9e2258bfaa843dd0931b664",
+  "experimento": "experimentos/e07_linea.py",
+  "fecha": "2026-12-06T02:12:25-03:00",
+  "mensaje": "e07 con el inspector conformal (#28); ADR 0012: tabla vieja contra nueva, arrastre y supuestos sin fuente; valores.md filas 53 a 60 con fuente o «supuesto» (#23)",
+  "reconstruido": true
+}
