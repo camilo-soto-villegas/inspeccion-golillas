@@ -31,7 +31,7 @@ from golillas import bordes, medicion, preproceso, rasgos, segmentacion, sinteti
 from golillas.datos import cargar_reales
 
 CANDIDATOS = [r for r in rasgos.NOMBRES if r != "radio_ext"]
-LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS for _ in range(50)]
+LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS_FORMA for _ in range(50)]
 SEMILLAS = {"entrenamiento": 5, "prueba": 6}
 
 
@@ -111,7 +111,7 @@ def main():
 
     # AUC por rasgo y tipo de defecto
     tabla = {}
-    for d in sintetico.DEFECTOS:
+    for d in sintetico.DEFECTOS_FORMA:
         sel = tr.defecto.isin(["ninguno", d])
         y = (tr.defecto[sel] == d).values.astype(int)
         tabla[d] = {f: auc(y, Ztr.loc[sel, f].values) for f in CANDIDATOS}
@@ -123,7 +123,7 @@ def main():
     def objetivo(cols):
         s = Ztr[cols].max(axis=1).values
         return np.mean([auc((tr.defecto[tr.defecto.isin(["ninguno", d])] == d).values.astype(int),
-                             s[tr.defecto.isin(["ninguno", d]).values]) for d in sintetico.DEFECTOS])
+                             s[tr.defecto.isin(["ninguno", d]).values]) for d in sintetico.DEFECTOS_FORMA])
 
     elegidos, historial, actual = [], [], 0.0
     while len(elegidos) < 6:

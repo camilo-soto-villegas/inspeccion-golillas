@@ -30,7 +30,6 @@ from matplotlib import pyplot as plt
 from scipy.stats import beta
 
 from golillas import decision as dec
-from golillas.datos import RAIZ
 
 
 def ic95(k, n):
@@ -129,7 +128,9 @@ def main():
                explicacion=dict(mediana=explica.med.tolist(), escala=explica.esc.tolist(), k=3),
                origen="15 golillas buenas reales (data/real/buenas)",
                decisiones={p: v["opcion"] for p, v in json.loads((RESULTADOS / "decisiones.json").read_text()).items()})
-    (RAIZ / "golillas" / "calibracion.json").write_text(json.dumps(cal, indent=2, ensure_ascii=False))
+    # desde el 6 dic 2026 (#28) el umbral del inspector lo fija scripts/calibrar_inspector.py (conformal dejando
+    # una buena fuera); e06 deja aquí su calibración de la v1, con Hotelling, solo como registro
+    (RESULTADOS / "e06_calibracion_v1_hotelling.json").write_text(json.dumps(cal, indent=2, ensure_ascii=False))
 
     # gráfico
     orden = list(T.sort_values(["A_deteccion", "AR_falsas"], ascending=[False, True]).index)

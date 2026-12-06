@@ -24,7 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # fijas para que una versión nueva no agregue reglas y rompa el CI sin cambios en el código (#25)
-dev = ["pytest>=8,<10", "ruff==0.17.6"]
+dev = ["pytest>=8,<10", "pytest-cov>=5", "ruff==0.17.6"]
 red = ["torch>=2.2", "torchvision>=0.17"]
 # ADR 0017 (e13): versiones fijas; torch 2.14 + CUDA 12.6 es la última con kernels para la GTX 1060.
 # `anomalib[clip]` trae open-clip-torch, que WinCLIP necesita; se fija también la versión de las corridas

@@ -31,7 +31,7 @@ from golillas import preproceso, segmentacion, sintetico
 from golillas.datos import cargar_reales
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
-LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS for _ in range(50)]
+LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS_FORMA for _ in range(50)]
 MEDIA = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
 DESV = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 torch.manual_seed(0)

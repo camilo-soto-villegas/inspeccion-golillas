@@ -36,7 +36,7 @@ from matplotlib import pyplot as plt
 from golillas import sintetico
 from golillas.datos import cargar_reales
 
-LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS for _ in range(50)]
+LISTA = ["ninguno"] * 300 + [d for d in sintetico.DEFECTOS_FORMA for _ in range(50)]
 CFG = dict(oscuridad=1.1, min_area=0.005, margen=5, disco=3, circ=(0.8, 1.2), solidez=0.95,
            r_ext=(50, 54), f_int=(0.35, 0.5))
 SOPORTES = np.round(np.arange(0.1, 4.01, 0.1), 2)

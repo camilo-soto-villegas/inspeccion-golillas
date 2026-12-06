@@ -14,3 +14,4 @@ docs/.obsidian/cache
 data/publico/
 # fotos originales de la sesión v5: se sellan por SHA-256 (ADR 0016), no se suben
 data/propio_v5/originales/
+.coverage
