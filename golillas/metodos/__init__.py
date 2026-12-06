@@ -15,6 +15,7 @@ FAMILIA = {
     "clasica_4": "clasica",
     "clasica_v3_6": "clasica",
     "superficial": "clasica",
+    "forma": "clasica",
     "patchcore_propio": "sin_entrenamiento",
     "patchcore": "sin_entrenamiento",
     "padim": "sin_entrenamiento",
@@ -31,6 +32,10 @@ def crear(nombre: str, perfil: dict | None = None, **opciones):
         from golillas.metodos.superficial import Superficial
 
         return Superficial(perfil, **opciones)
+    if nombre == "forma":
+        from golillas.metodos.forma import Forma
+
+        return Forma(perfil, **opciones)
     if FAMILIA[nombre] == "clasica":
         from golillas.metodos.clasica import Clasica
 
