@@ -19,14 +19,26 @@ dependencies = [
   "matplotlib>=3.8",
   "pandas>=2.1",
   "imageio>=2.33",
+  "pillow>=10",  # golillas/sesion.py lo importa directo (#31)
 ]
 
 [project.optional-dependencies]
 # fijas para que una versión nueva no agregue reglas y rompa el CI sin cambios en el código (#25)
 dev = ["pytest>=8,<10", "ruff==0.17.6"]
 red = ["torch>=2.2", "torchvision>=0.17"]
-# ADR 0017 (e13): versiones fijas; torch 2.14 + CUDA 12.6 es la última con kernels para la GTX 1060
-sota = ["anomalib==2.7.1", "torch==2.14.1", "torchvision==0.29.1"]
+# ADR 0017 (e13): versiones fijas; torch 2.14 + CUDA 12.6 es la última con kernels para la GTX 1060.
+# `anomalib[clip]` trae open-clip-torch, que WinCLIP necesita; se fija también la versión de las corridas
+# junto con timm, lightning y kornia, que influyen en los resultados (#31). El `pip freeze` completo del equipo
+# de e13 está en resultados/entorno_sota.txt.
+sota = [
+  "anomalib[clip]==2.7.1",
+  "open-clip-torch==2.24.0",
+  "timm==1.0.31",
+  "lightning==2.6.6",
+  "kornia==0.9.2",
+  "torch==2.14.1",
+  "torchvision==0.29.1",
+]
 
 [tool.setuptools]
 packages = ["golillas", "golillas.metodos"]
