@@ -39,12 +39,18 @@ def gira(x, k):
 
 
 @torch.no_grad()
-def kcentro(f, m, dim=128):
-    """Coreset voraz (k-centros) sobre una proyección aleatoria a `dim` dimensiones, como PatchCore."""
-    g = torch.Generator().manual_seed(0)
+def kcentro(f, m, dim=128, semilla=0):
+    """Coreset voraz (k-centros) sobre una proyección aleatoria a `dim` dimensiones, como PatchCore.
+
+    Con semilla 0 es el de e09 a e13 (proyección con semilla 0 y primer punto z[0]); con otra semilla
+    cambian la proyección y el primer punto, y así las repeticiones del #18 miden la variación del coreset.
+    """
+    g = torch.Generator().manual_seed(semilla)
     z = f @ (torch.randn(f.shape[1], dim, generator=g) / dim**0.5).to(f.device)
     sel = torch.zeros(m, dtype=torch.long, device=f.device)
-    dmin = ((z - z[0]) ** 2).sum(1)
+    inicio = 0 if semilla == 0 else int(torch.randint(len(z), (1,), generator=g))
+    sel[0] = inicio
+    dmin = ((z - z[inicio]) ** 2).sum(1)
     for t in range(1, m):  # todo en la GPU, sin sincronizar en cada paso
         j = torch.argmax(dmin).view(1)
         sel[t : t + 1] = j
@@ -77,7 +83,7 @@ class PatchCore:
         return f.permute(0, 2, 3, 1).reshape(x.shape[0], -1, f.shape[1])  # N × parches × C
 
     @torch.no_grad()
-    def ajustar(self, xb, giros=8):
+    def ajustar(self, xb, giros=8, semilla=0):
         partes, duenos = [], []
         for k in range(giros):
             for i in range(0, len(xb), 32):
@@ -87,7 +93,7 @@ class PatchCore:
         banco, dueno = torch.cat(partes), torch.cat(duenos)
         del partes
         if self.coreset < 1:
-            sel = kcentro(banco, max(1, int(self.coreset * len(banco))))
+            sel = kcentro(banco, max(1, int(self.coreset * len(banco))), semilla=semilla)
             banco, dueno = banco[sel], dueno[sel]
         self.banco = banco
         # umbral por LOO interno: cada buena contra el banco sin sus propios parches
@@ -124,13 +130,14 @@ def a_tensor(vistas: list[np.ndarray]) -> torch.Tensor:
 class PatchCorePropio:
     """El PatchCore de e09–e12 con la interfaz del ADR 0017 (layer2+3, coreset 1 %)."""
 
-    def __init__(self, capas: str = "l2+l3", coreset: float = 0.01, dev: str | None = None):
-        self.capas, self.coreset, self.dev = CAPAS[capas], coreset, dev or DEV
+    def __init__(self, capas: str = "l2+l3", coreset: float = 0.01, dev: str | None = None, semilla: int = 0):
+        self.capas, self.coreset, self.dev, self.semilla = CAPAS[capas], coreset, dev or DEV, semilla
 
     def ajustar(self, piezas):
         x = a_tensor([v for p in piezas for v in p.vistas])
-        self.pc = PatchCore(self.capas, self.coreset, self.dev).ajustar(x, giros=8 if len(x) < POCAS else 1)
-        self.info = dict(n_vistas=len(x), n_banco=self.pc.n_banco)
+        self.pc = PatchCore(self.capas, self.coreset, self.dev).ajustar(x, giros=8 if len(x) < POCAS else 1,
+                                                                       semilla=self.semilla)
+        self.info = dict(n_vistas=len(x), n_banco=self.pc.n_banco, semilla=self.semilla)
         return self
 
     def puntajes_vistas(self, piezas) -> np.ndarray:
@@ -140,6 +147,7 @@ class PatchCorePropio:
     def en_cpu(self):
         otro = PatchCorePropio.__new__(PatchCorePropio)
         otro.capas, otro.coreset, otro.dev, otro.pc = self.capas, self.coreset, "cpu", self.pc.a("cpu")
+        otro.semilla = self.semilla
         return otro
 
     def una_pieza(self, pieza) -> float:
