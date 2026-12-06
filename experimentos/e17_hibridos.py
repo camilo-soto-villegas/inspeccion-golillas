@@ -22,7 +22,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from golillas import fusion
+from golillas import corrida, fusion
 from golillas.datos import RESULTADOS
 from golillas.decision import clase_aiag
 from golillas.estadistica import alfa_con_no_medidas, cota_superior
@@ -39,6 +39,13 @@ TABLETA_HIBRIDOS = {  # ADR 0029: forma sola y fusionada con los métodos de e15
     "forma+anomalydino_350": ("forma", "anomalydino"),
 }
 CLASICAS = ("clasica_4", "clasica_v3_6", "superficial", "forma")
+
+
+def escribir(df, nombre):
+    """Guarda la tabla en resultados/ con su .meta.json (commit, comando, versiones; #21)."""
+    ruta = RESULTADOS / nombre
+    df.to_csv(ruta, index=False)
+    corrida.guardar_json(ruta, corrida.metadatos(extra=dict(comando=sys.argv, alfa=ALFA)))
 
 
 def opcion(nombre, defecto):
@@ -103,7 +110,7 @@ def golillas():
             print(f"{conjunto} {nombre}: detecta {f['detectadas']}/{f['n_malas']}, retira {f['falsas']}/{f['n_buenas']}"
                   f" buenas ({f['clase_aiag']}), {lat['ms_serie']:.0f} ms en serie · disparos {f['disparos']}")
     R = pd.DataFrame(filas)
-    R.to_csv(RESULTADOS / f"e17_hibridos{suf}.csv", index=False)
+    escribir(R, f"e17_hibridos{suf}.csv")
     cumplen = [h for h, g in R.groupby("hibrido") if len(g) == 2 and g.cumple.all()]
     print("cumplen en las dos golillas:", cumplen or "ninguno")
 
@@ -129,9 +136,10 @@ def tableta_forma():
     met = Forma().ajustar(conjuntos.piezas_de(C_, aj, "ajusta"))
     for nombre, fs, grupo in (("calibra", ca, "calibra"), ("puntajes", pr, "prueba")):
         S = puntuar(met, fs, grupo)
-        pd.DataFrame([dict(metodo="forma", pieza=r["pieza"], mala=r["clase"] == "mala", defecto=r["defecto"],
-                           s=float(fusion.puntaje_pieza(v[None])[0]), **{f"s_v{k}": float(x) for k, x in enumerate(v)})
-                      for r, v in zip(fs, S)]).to_csv(RESULTADOS / f"e17_tableta_forma_{nombre}.csv", index=False)
+        escribir(pd.DataFrame([dict(metodo="forma", pieza=r["pieza"], mala=r["clase"] == "mala", defecto=r["defecto"],
+                                    s=float(fusion.puntaje_pieza(v[None])[0]),
+                                    **{f"s_v{k}": float(x) for k, x in enumerate(v)}) for r, v in zip(fs, S)]),
+                 f"e17_tableta_forma_{nombre}.csv")
     print("forma en la tableta:", json.dumps(met.info, default=float), "· sin medir al ajustar:", met.sin_medir)
 
 
@@ -158,7 +166,7 @@ def tableta():
         filas.append(f)
         print(f"tableta {nombre}: detecta {f['detectadas']}/{f['n_malas']} (protrusión {f.get('det_protrusion')}), "
               f"retira {f['falsas']}/{f['n_buenas']} buenas · disparos {f['disparos']}")
-    pd.DataFrame(filas).to_csv(RESULTADOS / "e17_tableta.csv", index=False)
+    escribir(pd.DataFrame(filas), "e17_tableta.csv")
 
 
 if __name__ == "__main__":

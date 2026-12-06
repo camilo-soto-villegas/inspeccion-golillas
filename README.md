@@ -57,7 +57,27 @@ La tableta roja es la única pieza de MANTA con malas de sobra para el plan del 
 
 Esto no dice nada de golillas. Muestra que el procedimiento de la guía llega a una decisión con datos reales: demuestra lo que se puede (el falso rechazo) y dice cuánto falta en lo que no. Detalle y observaciones en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md).
 
-## 3. La guía: qué datos tienes, qué herramienta usas
+## 3. En la línea: un buen detector puede perderlo todo
+
+![La línea simulada contra el detector solo: malas que pasan según la velocidad de la cinta](docs/figuras/e16_sistema.png)
+
+Un detector se mide con fotos; una planta, con lo que sale de la cinta. Los puntajes y tiempos de cada método de e13 se pasaron por una línea simulada (cámara, cinta con encoder y soplador) a varias velocidades ([ADR 0028](docs/adr/0028-sistema-simulado.md), [#24](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/24)).
+
+```mermaid
+flowchart LR
+    C["📷 Cámara"] -->|"la pieza avanza<br/>L / v segundos"| S["💨 Soplador"]
+    C --> V["🧠 Visión decide<br/>(latencia)"]
+    V -->|"¿llegó antes que la pieza?"| S
+```
+
+1. **La línea nunca mejora al detector: solo lo empeora.** Con la clásica (13 ms por pieza), la línea pierde lo mismo que el detector solo, a cualquier velocidad hasta 1.000 mm/s.
+2. **Plazo: la decisión tiene que llegar antes que la pieza al soplador.** Dinomaly tarda 4,2 s por pieza en CPU. Sobre unos 59 mm/s de cinta decide tarde y pasan **el 100 % de las malas**, aunque solo pierda el 15 %. Más computadores en paralelo no lo arreglan.
+3. **Capacidad: cuántas piezas por segundo procesa la visión.** PaDiM y el PatchCore propio caben en el plazo, pero con un solo proceso de visión a 500 mm/s se arma una cola y del 40 al 72 % de las malas llegan tarde. Con 4 procesos en paralelo desaparece.
+4. **Que bajen las buenas retiradas no siempre es buena noticia.** Cuando la decisión llega tarde no se sopla nada, y las buenas retiradas caen a 0 %.
+
+Es una simulación, con latencias medianas de la v7 medidas en un servidor sin GPU y piezas de un set público. Lo que una planta tendría que medir en su banco (latencia p95 y p99, retardo de la válvula, eficacia del chorro) está en el [ADR 0028](docs/adr/0028-sistema-simulado.md); cómo capturar para que el defecto se vea, en [docs/adquisicion.md](docs/adquisicion.md).
+
+## 4. La guía: qué datos tienes, qué herramienta usas
 
 ```mermaid
 flowchart TD
@@ -81,7 +101,7 @@ flowchart TD
 
 S5 sirve después de cualquiera de las otras: es cómo se junta, en la planta, la evidencia que falta. La guía y su pre-registro están en el [ADR 0023](docs/adr/0023-v7-preregistro-guia-por-datos.md); lo que significa «demostrar» y el plan (n, c), en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md). El análisis de la v7 se pre-registró, pero los datos de e13 ya eran conocidos: sus resultados en MANTA son **exploratorios**, no una confirmación independiente. La confirmación es la tableta roja.
 
-## 4. Lo que mostró cada herramienta en MANTA
+## 5. Lo que mostró cada herramienta en MANTA
 
 ### S1 · Plan (n, c) y curva OC
 Un plan dice: revisa n malas y acepta el inspector si pierde c o menos. Con 149 malas y ninguna perdida, la cota unilateral del 95 % de la no detección queda bajo el 2 %, porque (1 − 0,02)^149 ≤ 0,05. **149 es el mínimo, no el plan recomendado:** exigir cero fallas rechaza muy seguido a inspectores buenos. La curva OC muestra con qué probabilidad aprueba cada plan según lo que pierde el inspector de verdad.
@@ -142,7 +162,7 @@ En el piloto, las malas se revisan de a una y se decide apenas la evidencia alca
 
 Resultados: `resultados/v7_c2a_plan.csv` y `v7_c2a_manta.csv`.
 
-## 5. Qué le diría a un fabricante
+## 6. Qué le diría a un fabricante
 
 Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante con piezas metálicas tendría que comprobar con sus propias piezas, al menos, el falso rechazo con buenas nunca vistas (S4) y la no detección con un plan (n, c) en una prueba sellada (S1), antes de confiar en estos números.
 
@@ -162,6 +182,8 @@ Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante co
    - **Dejar pasar malas:** el mejor método de e13, en su mejor golilla, puede estar perdiendo hasta el 11,9 % de las malas (cota unilateral del 95 %).
    - **Equivocarse en el piloto:** calibrado, el SPRT rechaza a lo más el 5 % de las veces a un inspector que pierde el 2 %, y acepta a lo más el 5 % de las veces a uno que pierde el 5 %.
    - **Exigir cero fallas:** a un inspector que pierde el 1 % lo aprueba solo el 22 % de las veces (0,99^149).
+5. **Antes del algoritmo, la captura.** Si el defecto no se ve en la foto, ningún inspector lo encuentra: la luz y la resolución para cada tipo de defecto están en [docs/adquisicion.md](docs/adquisicion.md).
+6. **El tiempo de la visión decide tanto como su precisión.** Mide la latencia p95 en el equipo que vas a comprar y compárala con el plazo de tu línea (distancia cámara-soplador dividida por la velocidad de la cinta). Un detector que llega tarde deja pasar todo (sección 3).
 
 > **Hasta dónde llega este resultado.**
 > - Las golillas de MANTA son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas.
@@ -193,12 +215,17 @@ Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante co
    ```
    Verás algo así:
    ```text
-   RETIRAR   data/real/malas/m01.jpg  (puntaje 72.0 / umbral 56.2, 32 ms)
-             · contorno exterior irregular (deformada o con muesca) (fourier_ext: 7 desv.)
-             · borde del agujero dañado o cortado (desv_int_p95: 4 desv.)
-   APROBADA  data/real/buenas/b01.jpg  (puntaje 5.0 / umbral 56.2, 30 ms)
+   RETIRAR       data/real/malas/m01.jpg  (puntaje 72.0 / umbral 17.4, 35 ms)
+                 · contorno exterior irregular (deformada o con muesca) (fourier_ext: 7 desv.)
+                 · borde del agujero dañado o cortado (desv_int_p95: 4 desv.)
+   APROBADA      data/real/buenas/b01.jpg  (puntaje 5.0 / umbral 17.4, 13 ms)
    ```
-6. Corre las pruebas automáticas: `pytest`.
+   Hay cuatro veredictos: **APROBADA**, **RETIRAR**, **SIN PIEZA** (cuadro vacío) y **NO EVALUABLE** (no se pudo medir). Solo APROBADA deja pasar la pieza.
+6. Para conectarlo a un programa de la línea, agrega `--json`: imprime una línea por foto con el veredicto, el puntaje, el umbral, las razones y los milisegundos. El código de salida es **0** si todas las fotos se inspeccionaron (el veredicto va en la salida), **2** si alguna no se pudo leer y **1** si el comando está mal escrito.
+   ```bash
+   python -m golillas --json data/real/malas/m01.jpg
+   ```
+7. Corre las pruebas automáticas: `pytest`.
 
 ## Glosario corto
 - **Golilla**: arandela plana, un anillo con un agujero.
@@ -212,6 +239,11 @@ Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante co
 - **Assurance**: la probabilidad de que un piloto termine demostrando lo que se busca.
 - **Umbral conformal**: un umbral calculado con buenas que garantiza, en promedio, la tasa de falsas alarmas que se pide (aquí, 3 %).
 - **AUC**: qué tan bien ordena un método las piezas, de malas a buenas; 1 es perfecto y 0,5 es azar.
+- **Plazo**: el tiempo que tiene la visión para decidir antes de que la pieza llegue al soplador. Si decide tarde, la pieza pasa.
+- **Capacidad**: cuántas piezas por segundo procesa la visión. Si llegan más, se arma una cola.
+- **Híbrido**: varios detectores juntos; la pieza se retira si cualquiera la marca o no la puede medir.
+- **NO EVALUABLE**: el inspector no pudo medir la pieza. Nunca se aprueba: se retira o va a revisión manual.
+- **Exploratorio**: un análisis que explica o sugiere algo, pero no lo demuestra, porque usa datos ya vistos.
 - **ADR**: nota corta que registra una decisión, sus opciones y su evidencia.
 
 El glosario completo está en [docs/glosario.md](docs/glosario.md).
@@ -293,16 +325,19 @@ El árbol completo de decisiones está en [docs/arbol.md](docs/arbol.md).
 
 ### Estructura
 ```text
-golillas/            el paquete: cadena clásica (preproceso … decision), inspector, linea (simulador),
-                     conjuntos (cargadores), metodos/ (clásica, PatchCore propio y anomalib), sello
+golillas/            el paquete: cadena clásica (preproceso … decision), inspector y CLI, linea (simulador por
+                     eventos), fusion (híbridos), estadistica, conjuntos (cargadores), sello y
+                     metodos/ (clásica, superficial, forma, PatchCore propio y anomalib)
 golillas/tipos/      el perfil de cada tipo de golilla (vista de arriba, polaridad, escala)
-experimentos/        un script por decisión (e00–e13); cada uno escribe su CSV y su gráfico
-scripts/             descarga y sello de datasets, embudo, galería y los análisis de la v7 (v7_*.py)
-resultados/          CSV de cada experimento y decisiones.json (lo que ganó y con qué criterio)
-docs/                ADR, árbol, estado del arte, valores, créditos y glosario; se abre en Obsidian
+experimentos/        un script por decisión (e00–e17); cada uno escribe su CSV y su gráfico
+scripts/             descarga y sello de datasets, embudo, galería, calibración del inspector y los análisis
+                     de la v7 (v7_*.py)
+resultados/          CSV de cada experimento, con un .meta.json al lado (commit, comando, semilla, versiones),
+                     y decisiones.json (lo que ganó y con qué criterio)
+docs/                ADR, árbol, estado del arte, valores, adquisición, créditos y glosario; se abre en Obsidian
 data/real/           21 fotos propias (15 buenas, 6 malas)
 data/sellos/         huellas SHA-256 de las particiones de los datasets públicos (sin imágenes)
-tests/               46 pruebas
+tests/               274 pruebas (las lentas se saltan con -m "not lento")
 ```
 
 ### Reproducir los experimentos
@@ -320,6 +355,10 @@ Los scripts de `experimentos/` se corren desde esa carpeta. De e00 a e10, cada u
 | `e10_prueba_ciega.py` | prueba ciega con Edge Impulse; no decide |
 | `e11_n1_v3.py` · `e12_n1_v4.py` | N1 v3 y v4 (ADR 0014 y 0015) |
 | `e13_estado_del_arte.py` | N1 v5: estado del arte en MANTA (necesita `pip install -e ".[sota]"`; GTX 1060: 6,4 h). Con `--informa`, `--pocas` y `--figuras`, lo que solo informa |
+| `e14_tableta_roja.py` | la guía de punta a punta con la tableta roja: corrida única pre-registrada (ADR 0024) |
+| `e15_observabilidad.py` | por qué se escapa la protrusión: geometría de las máscaras (`--geometria`) y resolución de origen (`--resolucion`); exploratorio (ADR 0026) |
+| `e16_sistema.py` | el sistema simulado con cada detector de e13: plazo, capacidad y soplo (ADR 0028) |
+| `e17_hibridos.py` | los híbridos por fusión Bonferroni conformal, desde los puntajes guardados (ADR 0027 y 0029) |
 | `../scripts/combinaciones.py` | embudo del ADR 0019 sobre los puntajes de e13 (solo informa) |
 | `../scripts/galeria.py` | galería de las malas que ningún método detecta (necesita MANTA) |
 | `portada.py` | la imagen de la v1 |

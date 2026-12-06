@@ -1,0 +1,8 @@
+{
+  "comando": ["e17_hibridos.py", "--tableta-forma"],
+  "commit": "0c741d1",
+  "fecha": "2026-12-06",
+  "equipo": "servidor del autor, solo CPU (GTX 1060 sin usar)",
+  "paquete": "golillas 0.8.0",
+  "nota": "Escrito a mano después de la corrida: e17 todavía no guardaba metadatos (se agregó en el commit siguiente). Exploratorio (ADR 0026 y 0029)."
+}

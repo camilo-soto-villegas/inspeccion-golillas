@@ -34,6 +34,7 @@ import pandas as pd
 from comun import AQUA, AZUL, GRIS, NARANJA, RESULTADOS, TINTA2, estilo, guardar
 from matplotlib import pyplot as plt
 
+from golillas import corrida
 from golillas.linea import ESTRATEGIAS, Parametros, simular
 
 VELOCIDADES = [25, 50, 100, 250, 500, 1000]  # mm/s de la cinta
@@ -177,6 +178,8 @@ def main():
     metodos, puntajes = leer(sufijo)
     T = tabla(metodos, puntajes, estrategia)
     T.to_csv(RESULTADOS / f"e16_sistema{sufijo}.csv", index=False)
+    corrida.guardar_json(RESULTADOS / f"e16_sistema{sufijo}.csv",
+                         corrida.metadatos(extra=dict(comando=sys.argv, estrategia=estrategia, sufijo=sufijo)))
     figura(T, f"e16_sistema{sufijo}.png", estrategia)
     if (T.fuente_ms == "mediana").all():
         print("  latencia: mediana (el CSV de e13 no trae ms_cpu_p95)")
