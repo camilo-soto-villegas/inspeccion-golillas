@@ -116,3 +116,73 @@ def test_perfil_deshace_la_polaridad_y_la_escala_del_tipo(tmp_path):
     assert lineas(correr("--json", ruta))[0]["estado"] == "NO_EVALUABLE"
     (j,) = lineas(correr("--json", "--perfil", "manta_red_washer", ruta))
     assert j["estado"] == "APROBADA"
+
+
+# --- #32: la misma CLI llamada en proceso, para que cuente en la cobertura -------------------------------------------
+
+def _main(*args):
+    from golillas.__main__ import main
+
+    return main([str(a) for a in args])
+
+
+def test_en_proceso_foto_buena_json(capsys):
+    assert _main("--json", BUENA) == 0
+    (j,) = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert j["estado"] == "APROBADA" and j["razones"] == [] and j["umbral"] is not None
+
+
+def test_en_proceso_salida_de_texto_y_razones(capsys, tmp_path):
+    assert _main(BUENA) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("APROBADA") and "puntaje" in out and "umbral" in out
+    ruta = tmp_path / "blanco.png"
+    cv2.imwrite(str(ruta), np.full((480, 640, 3), 255, np.uint8))
+    assert _main(ruta) == 0
+    assert capsys.readouterr().out.startswith("SIN PIEZA")
+
+
+def test_en_proceso_archivo_inexistente_sale_con_2_y_avisa_por_stderr(capsys, tmp_path):
+    assert _main(tmp_path / "no_existe.jpg") == 2
+    cap = capsys.readouterr()
+    assert "no se pudo leer" in cap.err and "NO EVALUABLE" in cap.out and "error de entrada" in cap.out
+
+
+def test_en_proceso_json_de_un_error_y_lote_mixto(capsys, tmp_path):
+    corrupta = tmp_path / "corrupta.jpg"
+    corrupta.write_bytes(b"no soy una imagen")
+    assert _main("--json", corrupta, BUENA) == 2
+    js = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert [j["estado"] for j in js] == ["NO_EVALUABLE", "APROBADA"] and js[0]["error"] and js[0]["puntaje"] is None
+
+
+def test_en_proceso_imagen_de_16_bits_y_demasiado_chica_no_caen(capsys, tmp_path):
+    a, b = tmp_path / "a.png", tmp_path / "b.png"
+    cv2.imwrite(str(a), np.zeros((480, 640), np.uint16))
+    cv2.imwrite(str(b), np.zeros((8, 8, 3), np.uint8))
+    assert _main("--json", a, b) == 2
+    js = [json.loads(x) for x in capsys.readouterr().out.splitlines()]
+    assert all(j["error"] for j in js) and "uint8" in js[0]["razones"][0] and "mínimo" in js[1]["razones"][0]
+
+
+def test_en_proceso_mal_uso_sale_con_1(capsys):
+    with pytest.raises(SystemExit) as e:
+        _main()
+    assert e.value.code == 1
+    with pytest.raises(SystemExit) as e:
+        _main("--perfil", "no_existe", BUENA)
+    assert e.value.code == 1 and "perfil desconocido" in capsys.readouterr().err
+
+
+def test_en_proceso_con_perfil_del_tipo(capsys):
+    assert _main("--json", "--perfil", "manta_red_washer", BUENA) in (0, 2)
+    assert json.loads(capsys.readouterr().out.splitlines()[0])["estado"] in {"APROBADA", "RETIRAR", "NO_EVALUABLE",
+                                                                              "SIN_PIEZA"}
+
+
+def test_en_proceso_sin_argv_usa_sys_argv(capsys, monkeypatch):
+    from golillas.__main__ import main
+
+    monkeypatch.setattr(sys, "argv", ["golillas", "--json", str(BUENA)])
+    assert main() == 0
+    assert json.loads(capsys.readouterr().out)["estado"] == "APROBADA"
