@@ -1,7 +1,7 @@
 {
-  "commit": "1c45e9ad204ec8f72e4fe3fb1bf10fc743b98c5c",
-  "experimento": null,
-  "fecha": "2026-12-06T02:06:10-03:00",
-  "mensaje": "ADR 0026, parte A: la máscara de la protrusión es la tableta entera (IoU 0,97 con la silueta); H2 (recorte) se descarta y H1 no se puede decidir con las máscaras; en golillas casi todo defecto es observable y pesa el contraste (#10)",
-  "reconstruido": true
+ "commit": "1c45e9ad204ec8f72e4fe3fb1bf10fc743b98c5c",
+ "experimento": "experimentos/e15_observabilidad.py",
+ "fecha": "2026-12-06T02:06:10-03:00",
+ "mensaje": "ADR 0026, parte A: la máscara de la protrusión es la tableta entera (IoU 0,97 con la silueta); H2 (recorte) se descarta y H1 no se puede decidir con las máscaras; en golillas casi todo defecto es observable y pesa el contraste (#10)",
+ "reconstruido": true
 }
