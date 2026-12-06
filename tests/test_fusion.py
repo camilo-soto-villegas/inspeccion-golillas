@@ -144,8 +144,7 @@ def test_garantia_falso_rechazo_menor_o_igual_a_alfa(rho):
 def test_garantia_con_no_medidas_y_correccion():
     """Con 1 % de no medidas por componente el falso rechazo TOTAL (medidas y no medidas) sigue ≤ α.
 
-    La corrección usa la cota de Clopper-Pearson de las no medidas, que con pocas buenas se come casi todo α/K
-    (con n = 99 deja sin umbral): por eso este caso calibra con n = 1.000, como e14 y e15.
+    La corrección usa la cota de Clopper-Pearson de las no medidas por alguno de los componentes (la unión).
     """
     alfa = 0.10
     tasa, ee = _falso_rechazo(0.5, 3, alfa, n=1000, reps=300, n_prueba=60, p_no_medida=0.01, semilla=1)
@@ -154,9 +153,15 @@ def test_garantia_con_no_medidas_y_correccion():
     assert tasa < 1  # hay umbral
 
 
-def test_con_pocas_buenas_la_correccion_deja_sin_umbral():
-    f = fusion.calibrar({"a": np.arange(99.0), "b": np.arange(99.0)}, 0.05)  # α/K = 2,5 % < cota de 0/99 no medidas
-    assert all(np.isinf(u.umbral) for u in f.umbrales)
+def test_la_correccion_es_por_la_union_y_deja_umbral_con_289_buenas_y_3_componentes():
+    """e13 v8: 289 que calibran, α = 3 %, K = 3. Corregir por componente (α/K = 1 % contra la cota de 0/289 ≈ 1 %)
+    dejaba sin umbral; por la unión, α' ≈ 2 % y cada componente usa ≈ 0,66 % (ADR 0029)."""
+    cal = {c: np.arange(289.0) for c in "abc"}
+    f = fusion.calibrar(cal, 0.03)
+    assert all(np.isfinite(u.umbral) for u in f.umbrales)
+    assert all(u.alfa_componente == pytest.approx(0.01) and u.alfa_prima < 0.0067 for u in f.umbrales)
+    a_por_componente = fusion.umbral_componente(np.arange(289.0), 0.01)  # la corrección vieja, componente a componente
+    assert a_por_componente.alfa_prima < 1 / 290 and np.isinf(a_por_componente.umbral)
 
 
 def test_sin_la_correccion_las_no_medidas_pueden_pasar_de_alfa():

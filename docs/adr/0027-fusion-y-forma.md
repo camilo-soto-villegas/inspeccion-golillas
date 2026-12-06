@@ -9,6 +9,8 @@ Ningún detector cubre todos los defectos: la geométrica ve la forma y casi no 
 Entrada: por componente k = 1…K, un puntaje por pieza (para un método con varias vistas, el máximo de sus vistas: `puntaje_pieza`) en las buenas que calibran y en la prueba, alineados por pieza. ∞ y NaN son «no medida».
 
 1. Cada componente tiene su umbral conformal a **α/K** con sus propios puntajes de calibración (`umbral_conformal`). Las no medidas no calibran, pero bajan α' con `alfa_con_no_medidas` (la misma corrección de e14 y e15).
+
+> **Corrección del 6 dic 2026 (orquestador, antes de correr nada en MANTA).** La corrección de las no medidas se hace **una vez, por la unión**, no componente a componente: q = cota de la fracción de buenas que *algún* componente no mide, α' = `alfa_con_no_medidas(α, …)` y cada componente usa α'/K. Garantía: falso rechazo ≤ q + (1 − q)·α' ≤ α. Componente a componente se pagaba la cota de q K veces: con 289 buenas, α = 3 % y K = 3 no quedaba umbral (lo que el [ADR 0029](0029-e13-v8-remedicion.md) ya fijaba como α'/K). Las cifras de la simulación de abajo con corrección son de la versión anterior; la prueba `test_garantia_con_no_medidas_y_correccion` pasa con las dos.
 2. La pieza se **retira si cualquier componente supera su umbral o no pudo medirla**. Nunca se aprueba una pieza que algún componente no midió (`NO_EVALUABLE`); si algún umbral no existe, `SIN_UMBRAL` y no se aprueba nada. Se devuelve el estado de cada pieza y, por pieza, qué componentes dispararon.
 3. Latencia del híbrido: `latencia_serie` (suma, componentes uno tras otro) y `latencia_paralelo` (máximo, a la vez).
 

@@ -3,18 +3,18 @@
 Un detector híbrido junta K componentes (la geométrica, la superficial, una red, `forma`…). Cada
 uno da un puntaje por pieza (más alto = más raro). La regla:
 
-1. Cada componente k tiene su umbral conformal a α/K, calculado solo con sus puntajes de las buenas
-   que calibran (`golillas.decision.umbral_conformal`), con la corrección de las no medidas de
-   `golillas.estadistica.alfa_con_no_medidas`, como en e14 y e15.
+1. Las no medidas se corrigen UNA vez, por la unión (ADR 0029): q = cota unilateral de la fracción de
+   buenas que algún componente no mide, α' = `alfa_con_no_medidas(α, …)`. Cada componente k tiene su
+   umbral conformal a α'/K, calculado solo con sus puntajes de las buenas que calibran
+   (`golillas.decision.umbral_conformal`).
 2. Una pieza se retira si **cualquier** componente supera su umbral o no la pudo medir (∞ o NaN).
    Nunca se aprueba una pieza que algún componente no midió (#2, NO_EVALUABLE).
 
-Garantía (cota de la unión). Sea A_k «el componente k retira una buena nueva». El umbral conformal con
-α'_k deja P(A_k | medida) ≤ α'_k si la buena es intercambiable con las que calibran, y las no medidas
-se retiran siempre: P(A_k) ≤ q_k + (1 − q_k)·α'_k, con q_k la cota de la fracción de no medidas. La
-corrección fija α'_k = (α/K − q_k)/(1 − q_k), y entonces P(A_k) ≤ α/K. Por la cota de la unión
+Garantía (cota de la unión). Sea U «algún componente no mide la buena» y A_k «el componente k la mide y
+la retira». Las no medidas se retiran siempre: P(U) ≤ q. El umbral conformal deja P(A_k | medida) ≤ α'/K
+si la buena es intercambiable con las que calibran. Por la cota de la unión
 
-    P(falso rechazo) = P(∪ A_k) ≤ Σ P(A_k) ≤ K · α/K = α,
+    P(falso rechazo) ≤ P(U) + (1 − q)·Σ α'/K ≤ q + (1 − q)·α' = α,
 
 sin suponer nada de la dependencia entre componentes. Es conservadora: con componentes
 independientes el falso rechazo real es 1 − (1 − α/K)^K, algo menor que α; con componentes muy
@@ -30,7 +30,7 @@ desde los CSV de puntajes de e14 y e15 sin cargar ningún modelo.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -140,7 +140,17 @@ def calibrar(calibracion: dict, alfa: float, corregir_no_medidas: bool = True) -
     if len(largos) != 1:
         raise ValueError("los componentes deben calibrar con las mismas piezas (vectores alineados)")
     k = len(calibracion)
-    u = tuple(umbral_componente(v, alfa / k, corregir_no_medidas) for v in calibracion.values())
+    # la corrección por no medidas se hace UNA vez, por la unión (ADR 0029): una buena que algún componente no
+    # mide se retira siempre; con q acotada por su cota unilateral, α' = alfa_con_no_medidas(α, no medidas por
+    # alguno, n) y cada componente usa α'/K. Falso rechazo total ≤ q + (1 − q)·α' ≤ α por la cota de la unión.
+    # Corregir componente por componente pagaría la cota de q K veces y, con pocas buenas, dejaría sin umbral.
+    if corregir_no_medidas:
+        C = np.column_stack([_limpio(v) for v in calibracion.values()])
+        a = alfa_con_no_medidas(alfa, int((~np.isfinite(C).all(1)).sum()), C.shape[0])
+    else:
+        a = alfa
+    u = tuple(replace(umbral_componente(v, a / k, corregir_no_medidas=False), alfa_componente=alfa / k)
+              for v in calibracion.values())
     return Fusion(tuple(calibracion), float(alfa), u)
 
 
