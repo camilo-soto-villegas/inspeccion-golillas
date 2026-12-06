@@ -186,13 +186,20 @@ def percentiles(t):
 
 
 def latencias(met, nombre, piezas):
-    """Percentiles de ms por pieza: dict(cpu=…, gpu=… o None). CPU con 4 hilos, con las piezas que ajustan.
+    """Percentiles de ms por pieza: dict(cpu=…, gpu=… o None, error_gpu=…). CPU con 4 hilos, con las piezas que ajustan.
 
-    Los hilos de PyTorch se restauran pase lo que pase (#20).
+    Los hilos de PyTorch se restauran pase lo que pase (#20). La GPU solo informa: si se queda sin memoria
+    (anomalydino pide ~2,8 GB por pieza en la GTX 1060, v7 y v8), se anota y se mide igual la CPU, que es la que
+    decide (ADR 0017).
     """
-    gpu = None
+    gpu = error_gpu = None
     if FAMILIA[nombre] != "clasica" and torch.cuda.is_available():
-        gpu = percentiles(tiempos_ms(met.una_pieza, piezas))
+        try:
+            gpu = percentiles(tiempos_ms(met.una_pieza, piezas))
+        except torch.cuda.OutOfMemoryError as e:
+            error_gpu = repr(e)[:200]
+            gc.collect()
+            torch.cuda.empty_cache()
     hilos = torch.get_num_threads()
     cpu = None
     try:
@@ -203,17 +210,19 @@ def latencias(met, nombre, piezas):
         torch.set_num_threads(hilos)
         del cpu
         gc.collect()
-    return dict(cpu=t_cpu, gpu=gpu)
+    return dict(cpu=t_cpu, gpu=gpu, error_gpu=error_gpu)
 
 
 def columnas_latencia(lat):
     """Plazo (latencia p50, p95, p99, máx.) y capacidad TEÓRICA (piezas/s con N = 1 y 4, sin contención)."""
     c = dict.fromkeys(("ms_cpu", "ms_cpu_p95", "ms_cpu_p99", "ms_cpu_max", "ms_cpu_media", "ms_gpu", "ms_gpu_p95",
                        "ms_gpu_p99", "ms_gpu_max", "cap_teorica_n1_pzs_s", "cap_teorica_n4_pzs_s",
-                       "piezas_min_cpu_teorica_serie"), np.nan)
+                       "piezas_min_cpu_teorica_serie", "error_latencia_gpu"), np.nan)
     c.update(n_latencia=0, hilos_latencia=HILOS)
     if not lat:
         return c
+    if lat.get("error_gpu"):
+        c["error_latencia_gpu"] = lat["error_gpu"]
     cpu = lat["cpu"]
     c.update(ms_cpu=cpu["p50"], ms_cpu_p95=cpu["p95"], ms_cpu_p99=cpu["p99"], ms_cpu_max=cpu["max"],
              ms_cpu_media=cpu["media"], n_latencia=cpu["n"])

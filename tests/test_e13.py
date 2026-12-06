@@ -106,6 +106,30 @@ def test_latencias_restaura_los_hilos_aunque_falle(monkeypatch):
         torch.set_num_threads(original)
 
 
+def test_sin_memoria_en_la_gpu_igual_se_mide_la_cpu(monkeypatch):
+    """anomalydino agotaba la GTX 1060 al medir la GPU y quedaba sin la latencia de CPU, que es la que decide."""
+    monkeypatch.setattr(e13.torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(e13.torch.cuda, "synchronize", lambda: None)
+    monkeypatch.setattr(e13.torch.cuda, "empty_cache", lambda: None)
+
+    class SoloCpu:
+        en_gpu = True
+
+        def en_cpu(self):
+            c = SoloCpu()
+            c.en_gpu = False
+            return c
+
+        def una_pieza(self, p):
+            if self.en_gpu:
+                raise torch.cuda.OutOfMemoryError("CUDA out of memory. Tried to allocate 2.83 GiB")
+
+    lat = e13.latencias(SoloCpu(), "anomalydino", _piezas(4, "ajusta"))
+    assert lat["gpu"] is None and "out of memory" in lat["error_gpu"] and lat["cpu"]["n"] == 4
+    c = e13.columnas_latencia(lat)
+    assert np.isfinite(c["ms_cpu"]) and np.isnan(c["ms_gpu"]) and "out of memory" in c["error_latencia_gpu"]
+
+
 def test_la_latencia_guarda_percentiles_y_la_capacidad_es_teorica(datos, monkeypatch):
     _usar(monkeypatch)
     T, *_ = e13.evaluar("manta_red_washer", PER, decide=True, metodos=("padim",))
