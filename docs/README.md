@@ -35,6 +35,7 @@ Esta carpeta se lee en GitHub o se abre como bóveda de [Obsidian](https://obsid
 | [0022](adr/0022-v7-certificar-con-pocas-malas.md) | v7 · validar un inspector con pocas malas (propuesta; el lenguaje «certificar» se corrige en el 0024) | ningún set público trae 149 malas por tipo; 3 herramientas finalistas: POD, SPRT y jerárquico |
 | [0023](adr/0023-v7-preregistro-guia-por-datos.md) | v7 · la guía S1–S5 según los datos que hay, y su pre-registro (aceptada) | C1, C2a, C2b y C3 sobre los puntajes de e13; todo solo informa |
 | [0024](adr/0024-v8-demostrar-cumplimiento-y-alcance.md) | v8 · qué es demostrar cumplimiento, el alcance con datos públicos y la prueba de la tableta roja de MANTA (aceptada) | 7 de 38 categorías de MANTA pasan las 149 malas; planes (n, c), SPRT calibrado; pre-registro antes de bajar |
+| [0026](adr/0026-observabilidad-protrusion.md) | v8 · por qué se escapa la protrusión: observabilidad en la entrada de cada modelo (exploratorio, pre-registrado) | reglas fijadas antes de leer las máscaras |
 
 ## Cómo está escrito cada ADR
 Contexto → opciones → criterio (escrito en el script antes de ver el ranking) → tabla de resultados → decisión → revisiones, si el criterio o el código se corrigió. Cada gráfico sale de un script en `experimentos/`, y cada decisión queda también en `resultados/decisiones.json`.
