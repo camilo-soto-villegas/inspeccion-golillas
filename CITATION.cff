@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "Si usas este repo, cítalo así (créditos de métodos y datos en docs/creditos.md)."
 title: "Inspección de golillas con visión artificial: visión clásica contra IA con requisitos de la industria"
 type: software
+version: 0.8.0
 authors:
   - family-names: "Soto Villegas"
     given-names: "Camilo"

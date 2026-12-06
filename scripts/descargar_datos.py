@@ -9,6 +9,11 @@ está fijada en FUENTES, la imprime para fijarla en el commit siguiente: desde a
 cualquier cambio del archivo en el servidor detiene la descarga. Las licencias y
 atribuciones están en data/ATRIBUCIONES.md.
 
+La descarga va a un archivo temporal (`<nombre>.<formato>.parcial`) que solo se renombra si el tamaño y
+las huellas calzan; si no, se borra. Tras extraer se comprueba la huella del árbol (`arbol_sha256`) y, si
+no calza, se borra la carpeta. Con `--forzar` se borra la carpeta destino antes de extraer, para que no
+queden archivos viejos mezclados con los nuevos.
+
 Roboflow y Kaggle piden cuenta: se bajan a mano (Roboflow en formato COCO; Kaggle con su
 conector o su CLI) y se descomprimen en data/publico/<nombre>/. Para esas fuentes,
 `--verificar` calcula la huella del árbol (SHA-256 de la lista ordenada «sha256  ./ruta» de
@@ -20,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import shutil
 import sys
 import tarfile
 import urllib.request
@@ -28,6 +34,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 DESTINO = RAIZ / "data" / "publico"
+TIMEOUT = 60  # segundos sin recibir un solo byte: una descarga colgada falla en vez de esperar para siempre
 
 FUENTES = {
     "edge_impulse_flat_washers": dict(
@@ -59,6 +66,9 @@ FUENTES = {
         formato="tar.gz",
         # Tras sellar (commit 30ac891) se borraron las 9 piezas que sobran; quedan las dos golillas:
         archivos=1746,
+        # Tras extraer se borra lo que el sello descartó. Rutas tomadas de data/sellos/*.csv; el árbol que
+        # resulta debe calzar con arbol_sha256 y, si no, la descarga falla (no se ha corrido con el tar real).
+        conservar=["mechanics/red_washer", "mechanics/yellow_green_washer"],
         arbol_sha256="998c68885336efc8c348b5ed0563739a0c41cb9fa86375f268b224789e02b205",  # fijada el 28 nov 2026
     ),
     # MANTA completa, solo las dos golillas (ADR 0021): las mismas malas de la Tiny y ~1.500 buenas
@@ -174,7 +184,7 @@ def verificar(nombre: str) -> None:
     if not carpeta.exists():
         sys.exit(f"{nombre}: no está en {carpeta}. Bájalo a mano desde {f['url']}.")
     h, n = huella_arbol(carpeta)
-    if f["arbol_sha256"] is None:
+    if f.get("arbol_sha256") is None:
         print(f"{nombre}: {n} archivos, huella del árbol {h} (fíjala en FUENTES)")
         return
     if n != f["archivos"] or h != f["arbol_sha256"]:
@@ -197,6 +207,35 @@ def desde_zip(nombre: str, zip_: Path) -> None:
     verificar(nombre)
 
 
+def _bajar(url: str, destino: Path) -> None:
+    """Descarga `url` a `destino` por trozos, con tiempo máximo de espera por lectura."""
+    with urllib.request.urlopen(url, timeout=TIMEOUT) as r, open(destino, "wb") as out:
+        shutil.copyfileobj(r, out, 1 << 20)
+
+
+def _extraer(archivo: Path, carpeta: Path, formato: str) -> None:
+    if formato == "tar.gz":
+        with tarfile.open(archivo) as t:
+            t.extractall(carpeta, filter="data")  # el filtro rechaza rutas absolutas, ".." y enlaces raros
+    else:
+        with zipfile.ZipFile(archivo) as z:
+            for m in z.namelist():  # sin rutas absolutas ni "..": el zip es dato externo
+                if m.startswith("/") or ".." in Path(m).parts:
+                    sys.exit(f"ruta sospechosa dentro del zip: {m}")
+            z.extractall(carpeta)
+
+
+def _conservar(carpeta: Path, prefijos: list[str]) -> None:
+    """Borra todo lo que no cuelgue de alguno de los `prefijos` (piezas que el sello descartó)."""
+    for r in sorted(carpeta.rglob("*"), key=lambda r: len(r.parts), reverse=True):
+        rel = r.relative_to(carpeta).as_posix()
+        guarda = any(rel == p or rel.startswith(p + "/") or p.startswith(rel + "/") for p in prefijos)
+        if not guarda and r.is_file():
+            r.unlink()
+        elif not guarda and r.is_dir():
+            r.rmdir()
+
+
 def descargar(nombre: str, forzar: bool = False) -> Path:
     f = FUENTES[nombre]
     if f.get("manual"):
@@ -207,29 +246,39 @@ def descargar(nombre: str, forzar: bool = False) -> Path:
         print(f"{nombre}: ya está en {carpeta} (usa --forzar para bajarlo de nuevo)")
         return carpeta
     DESTINO.mkdir(parents=True, exist_ok=True)
-    zip_ = DESTINO / f"{nombre}.{f.get('formato', 'zip')}"
+    formato = f.get("formato", "zip")
+    zip_ = DESTINO / f"{nombre}.{formato}"
+    parcial = zip_.with_name(zip_.name + ".parcial")
     print(f"{nombre}: bajando {f['bytes'] / 1e6:.1f} MB desde {f['url']}  ({f['licencia']})")
-    urllib.request.urlretrieve(f["url"], zip_)
-    tam = zip_.stat().st_size
-    if tam != f["bytes"]:
-        sys.exit(f"tamaño distinto: {tam} bytes, se esperaban {f['bytes']}. Revisa la fuente antes de seguir.")
-    if f.get("md5") and huella(zip_, "md5") != f["md5"]:
-        sys.exit("MD5 distinto al publicado por la fuente. Revisa antes de seguir.")
-    h = huella(zip_)
-    if f["sha256"] is None:
-        print(f"huella SHA-256 (fíjala en FUENTES): {h}")
-    elif h != f["sha256"]:
-        sys.exit(f"huella distinta: {h}. El archivo cambió en el servidor; revisa la fuente.")
-    if f.get("formato") == "tar.gz":
-        with tarfile.open(zip_) as t:
-            t.extractall(carpeta, filter="data")  # el filtro rechaza rutas absolutas, ".." y enlaces raros
-    else:
-        with zipfile.ZipFile(zip_) as z:
-            for m in z.namelist():  # sin rutas absolutas ni "..": el zip es dato externo
-                if m.startswith("/") or ".." in Path(m).parts:
-                    sys.exit(f"ruta sospechosa dentro del zip: {m}")
-            z.extractall(carpeta)
-    zip_.unlink()
+    try:
+        _bajar(f["url"], parcial)
+        tam = parcial.stat().st_size
+        if tam != f["bytes"]:
+            sys.exit(f"tamaño distinto: {tam} bytes, se esperaban {f['bytes']}. Revisa la fuente antes de seguir.")
+        if f.get("md5") and huella(parcial, "md5") != f["md5"]:
+            sys.exit("MD5 distinto al publicado por la fuente. Revisa antes de seguir.")
+        h = huella(parcial)
+        if f["sha256"] is None:
+            print(f"huella SHA-256 (fíjala en FUENTES): {h}")
+        elif h != f["sha256"]:
+            sys.exit(f"huella distinta: {h}. El archivo cambió en el servidor; revisa la fuente.")
+    except BaseException:
+        parcial.unlink(missing_ok=True)  # un archivo que no calza no se queda en data/publico/
+        raise
+    parcial.replace(zip_)  # solo ahora el archivo tiene su nombre definitivo
+    if carpeta.exists():  # --forzar: nada viejo mezclado con lo nuevo
+        shutil.rmtree(carpeta)
+    try:
+        _extraer(zip_, carpeta, formato)
+        if f.get("conservar"):
+            _conservar(carpeta, f["conservar"])
+        if f.get("arbol_sha256"):
+            verificar(nombre)
+    except BaseException:
+        shutil.rmtree(carpeta, ignore_errors=True)  # un árbol que no calza no se deja a medias para el próximo uso
+        raise
+    finally:
+        zip_.unlink(missing_ok=True)
     print(f"{nombre}: listo en {carpeta}")
     return carpeta
 

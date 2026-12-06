@@ -51,9 +51,21 @@ N_BANCO_SINT = 40
 
 
 # ---------------------------------------------------------------- datos y utilidades
+def _a_tensores(d):
+    """La caché guarda solo tensores (numpy va como tensor) para cargarla con weights_only=True (#34)."""
+    return {k: torch.from_numpy(v) if isinstance(v, np.ndarray) else v for k, v in d.items()}
+
+
+def _de_tensores(d):
+    return {k: v.numpy() if k in ("yr", "ys") else v for k, v in d.items()}
+
+
 def datos():
     if CACHE.exists():
-        return torch.load(CACHE, weights_only=False)
+        try:
+            return _de_tensores(torch.load(CACHE, weights_only=True))
+        except Exception:  # noqa: BLE001 — caché de antes de #34 (con pickle de numpy): se rehace
+            print("caché en formato antiguo: se vuelve a calcular")
     t0 = time.time()
     reales = cargar_reales()
     d = dict(Xr=u8([recorte(m.imagen()) for m in reales]), yr=np.array([m.es_mala for m in reales]),
@@ -62,7 +74,7 @@ def datos():
     for s, sem in SEMILLAS.items():
         d[s] = u8([recorte(sintetico.generar(sem * 100_000 + i, defecto=LISTA[i]).imagen) for i in range(len(LISTA))])
     CACHE.parent.mkdir(exist_ok=True)
-    torch.save(d, CACHE)
+    torch.save(_a_tensores(d), CACHE)
     print(f"recortes listos en {time.time() - t0:.0f} s")
     return d
 

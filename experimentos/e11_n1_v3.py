@@ -183,8 +183,10 @@ def preparar(recalcular):
     S = especificaciones()
     csv = RESULTADOS / f"e11_rasgos{SUF}.csv"
     if csv.exists() and CACHE.exists() and not recalcular:
-        R = pd.read_csv(csv)
-        return R, torch.load(CACHE, weights_only=False), S
+        try:
+            return pd.read_csv(csv), torch.load(CACHE, weights_only=True), S  # solo tensores y números (#34)
+        except Exception:  # noqa: BLE001 — caché de antes de #34 (pickle completo): se rehace
+            print("caché en formato antiguo: se vuelve a calcular", flush=True)
     t0 = time.time()
     R = pd.DataFrame([{k: v for k, v in s.items() if k != "fuente"} for s in S])
     R = pd.concat([R, pd.DataFrame(mapa(trabajo_rasgos, [s["fuente"] for s in S]))], axis=1)

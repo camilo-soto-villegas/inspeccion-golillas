@@ -86,3 +86,21 @@ Nada de esto cambia e13 ni su decisión: cada valor se revisó contra lo que pas
 | **Roboflow 20/20 (15) y margen del 10 % (16)** | Con el criterio puntual del AIAG, 1 mala perdida de 20 ya es 5 % (marginal), así que con menos de 50 malas «aceptable» exige no perder ninguna. Para decidir con 95 % de confianza hacen falta 149 ([ADR 0019](adr/0019-v6-metodo-de-seleccion.md)). El margen del 10 % se borró | No: ningún set de Roboflow llegaba ni a 20 malas de prueba | Un set decide solo con ≥ 149 malas por tipo ([ADR 0021](adr/0021-v6-datos-sin-fotos-propias.md)) |
 | **Tope de 2 h de ajuste (11)** | No es un valor técnico: es el presupuesto de la GPU compartida (el candado frena los servicios del servidor), para que e13 cupiera en una noche. Se declara como restricción de recursos | No cambia la decisión: Dinomaly fue cortado a ~3.940 de 5.000 pasos y quedó como cota inferior, pero no cumple la latencia ni en GPU | Tope por pasos (los 5.000 de la receta); si no caben, el resultado se informa como cota inferior |
 | **Constantes de la cadena clásica P1–P5 (33, 34, 37)** | Se fijaron en la v1 con las fotos propias; los ADR 0006 a 0010 eligieron el método, no los números. No hay norma que las fije. La justificación posible es empírica: cuánto cambia la medición si cada constante sube o baja a la mitad | No se puede saber sin medir | Análisis de sensibilidad (±50 %) en los sets de desarrollo; la que cambie el resultado lleva su razón y la que no, se marca «no sensible» |
+
+## Normas y referencias: qué se leyó en la fuente primaria y qué no (6 dic 2026, #21)
+
+Resumen de lo que dicen los ADR 0017, 0019 y 0022 y las notas de arriba; no se consultó ninguna fuente nueva. Mientras una norma figure aquí como «secundaria» o «solo ficha e índice», el repo **no afirma conformidad normativa**: dice que sus requisitos «se toman de» ella.
+
+| Norma o referencia | Para qué se usa | Qué se leyó | Fuente |
+|---|---|---|---|
+| AIAG MSA, 4.ª ed. (análisis por atributos) | Filas 5, 6, 24 y 47: no detección ≤ 2 %, falsas ≤ 5 %, efectividad ≥ 90 % | Guías que lo resumen (TechieQuality, 2024; Minitab). El manual es pagado y no se leyó | **Secundaria** |
+| VDI/VDE/VDMA 2632-3:2017 y 2632-3.1:2020 | Cómo se acepta un sistema de visión que clasifica (prueba de hipótesis, plan de muestreo) | La ficha del VDI y el índice en DIN. Es pagada y sus números no se leyeron | Primaria, **solo ficha e índice** |
+| ISO/IEC TS 4213:2022 | Qué se informa de un clasificador (matriz de confusión, IC, latencia) | Solo el índice; iso.org bloqueó la lectura con una verificación anti-bots, que no se saltó | Primaria, **solo ficha e índice** |
+| ISO 3269:2019 e ISO 2859-1 (en Chile, NCh44:2007) | Contexto: aceptar lotes de fijaciones por muestreo | Solo la ficha de cada una | Primaria, **solo ficha** |
+| ISO 7089 e ISO 4759-3 | Dimensiones y tolerancias de la golilla plana (para medir en mm, más adelante) | La tabla de Westfield Fasteners | **Secundaria** |
+| MIL-HDBK-1823A (POD) | Curva POD y su tamaño de muestra (ADR 0022) | Completo (171 páginas), desde una copia en Internet Archive del sitio statistical-engineering.com; es solo una guía | Primaria (copia archivada) |
+| Fastener+Fixing (2021) y guía de Keyence | Fila 7: 100 ms por pieza | Las páginas web | Fabricante: **ninguna norma fija la latencia** |
+| Papers (Bates et al., arXiv 2104.08279; Angelopoulos y Bates, arXiv 2107.07511; Clopper y Pearson, 1934; BDA3, capítulos 5 y 6.3; MANTA, CVPR 2025) | Umbral conformal, IC exactos, modelo jerárquico y datos | Registros de Crossref, resúmenes y PDF de los autores (BDA3: índice y capítulo 5). Qué artículos se leyeron completos: **por confirmar** | Primaria, alcance **por confirmar** |
+| Dietterich (1998) y Holm (1979) | Filas 12, 46 y 52: McNemar y corrección de Holm | La fila 52 dice que la cita de Holm no se leyó en la fuente. Dietterich: **por confirmar** | Por confirmar |
+
+Para pasar «secundaria» a «primaria» hace falta una copia legal del AIAG MSA (por ejemplo, de la biblioteca de la USACH, como dice el ADR 0017) y de la VDI 2632-3; hasta entonces las filas 5, 6, 24, 47 y 51 siguen con su fuente secundaria.
