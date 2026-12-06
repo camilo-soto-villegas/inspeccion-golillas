@@ -38,6 +38,14 @@ ESTRATEGIAS = ("temporizador", "encoder", "encoder+sensor")
 MOTORES = ("eventos", "secuencial")
 
 
+# Valores de partida de la física (#23). Solo entran los que tienen fuente (docs/valores.md, filas 53 y 54). Los que
+# son «supuesto, por medir en el banco» quedan neutros (el valor del modelo viejo) y se barren aparte (e07, e16).
+FISICA = dict(sigma_valvula=0.001, jitter_captura=0.0027)
+SUPUESTOS = dict(  # rangos de barrido de lo que no tiene fuente: (nombre, valores); el primero es el neutro
+    p_soplo_max=(1.0, 0.99, 0.95, 0.90), borde_soplo=(0.0, 1.0, 2.0, 4.0),
+    perdida_pulsos=(0.0, 1e-4, 1e-3, 1e-2), p_sensor_confirma=(1.0, 0.99, 0.95, 0.90))
+
+
 @dataclass
 class Parametros:
     v0: float = 500.0  # velocidad nominal de la cinta (mm/s)
@@ -68,9 +76,11 @@ class Parametros:
     @classmethod
     def con_fisica(cls, **kw) -> Parametros:
         """El modelo con variabilidad: los valores de partida y su fuente (o «supuesto») están en docs/valores.md."""
-        base = dict(sigma_valvula=0.001, jitter_captura=0.0027, p_soplo_max=0.98, borde_soplo=1.5,
-                    perdida_pulsos=1e-4, p_sensor_confirma=0.99)
-        return cls(**{**base, **kw})
+        return cls(**{**FISICA, **kw})
+
+    def con_variabilidad(self, **kw) -> Parametros:
+        """Este mismo caso (cinta, distancias, piezas) con la física de `FISICA`."""
+        return replace(self, **{**FISICA, **kw})
 
     def determinista(self) -> Parametros:
         """El mismo caso con la física apagada: los fijos del modelo viejo."""

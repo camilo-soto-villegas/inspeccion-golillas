@@ -4,6 +4,11 @@ La visión es la real: cada golilla que pasa es una de las 21 fotos, girada 90°
 o espejada (8 versiones exactas), juzgada por un inspector calibrado SIN esa foto (para
 no hacer trampa) y con su tiempo de cómputo medido en norea-node.
 
+Desde el #23 la línea se simula por eventos discretos (golillas/linea.py) y cada caso se corre con tres
+modelos: "viejo" (el simulador secuencial anterior, parámetros fijos), "eventos_fijo" (el simulador nuevo con los
+mismos parámetros fijos: aísla la corrección del arrastre) y "eventos" (el nuevo con la variabilidad de la
+válvula, la captura, el chorro, el encoder y el sensor; es el que decide y se grafica).
+
 Se comparan las 3 estrategias de seguimiento (temporizador, encoder, encoder+sensor)
 a 9 velocidades de cinta y, a 500 mm/s, con 4 niveles de resbalamiento.
 
@@ -27,9 +32,12 @@ from PIL import Image, ImageDraw, ImageFont
 from golillas import decision as dec
 from golillas.datos import cargar_reales
 from golillas.inspector import Inspector
-from golillas.linea import ESTRATEGIAS, Parametros, posicion, simular
+from golillas.linea import ESTRATEGIAS, SUPUESTOS, Parametros, posicion, simular
 
 VELOCIDADES = [100, 200, 300, 500, 750, 1000, 1500, 2000, 3000]
+MODELOS = {  # nombre: (motor, ¿con física?)
+    "viejo": ("secuencial", False), "eventos_fijo": ("eventos", False), "eventos": ("eventos", True)}
+PRINCIPAL = "eventos"
 RESBALES = [(0, 0.02), (0, 0.04), (0, 0.08), (0, 0.12)]
 ROTACIONES = 8
 COLORES = {"temporizador": NARANJA, "encoder": AQUA, "encoder+sensor": AZUL}
@@ -83,20 +91,27 @@ def main():
         p.imagen = int(fila.variante)
         return bool(fila.dice_mala), float(fila.ms)
 
+    def correr(modelo, par, e, dur, semilla):
+        motor, fisica = MODELOS[modelo]
+        par = par.con_variabilidad() if fisica else par
+        return dict(simular(par, e, vision, duracion=dur, semilla=semilla, motor=motor).resumen(), modelo=modelo)
+
     filas = []
-    for v0 in VELOCIDADES:
-        for e in ESTRATEGIAS:
-            par = Parametros(v0=v0, dt=min(0.0005, 0.25 / v0))
-            dur = 1000 * 86 / v0  # ~1000 piezas por corrida
-            filas.append(simular(par, e, vision, duracion=dur, semilla=v0).resumen())
-    for res in RESBALES:
-        for e in ESTRATEGIAS:
-            par = Parametros(v0=500, resbale=res, dt=0.0005)
-            filas.append(dict(simular(par, e, vision, duracion=172, semilla=7).resumen(), resbale=res[1]))
+    for modelo in MODELOS:
+        for v0 in VELOCIDADES:
+            for e in ESTRATEGIAS:
+                par = Parametros(v0=v0, dt=min(0.0005, 0.25 / v0))
+                dur = 1000 * 86 / v0  # ~1000 piezas por corrida
+                filas.append(correr(modelo, par, e, dur, v0))
+        for res in RESBALES:
+            for e in ESTRATEGIAS:
+                par = Parametros(v0=500, resbale=res, dt=0.0005)
+                filas.append(dict(correr(modelo, par, e, 172, 7), resbale=res[1]))
     T = pd.DataFrame(filas)
     T["retiro_marcadas"] = (T.malas_retiradas) / (1 - T.malas_no_vistas)
     T.to_csv(RESULTADOS / "e07_linea.csv", index=False)
-    vel = T[T.resbale.isna()] if "resbale" in T else T
+    T = T[T.modelo == PRINCIPAL]
+    vel = T[T.resbale.isna()]
     capacidad = vel[vel.malas_tarde < 0.005].v0.unique()
     ok = {}
     for e in ESTRATEGIAS:
@@ -139,13 +154,32 @@ def main():
     ax.legend(loc="lower left", fontsize=8)
     guardar(fig, "e07_linea_resbale.png")
 
+    sensibilidad(vision)
     animar(elegida, vision)
-    print(T.round(3).to_string())
+    print(pd.read_csv(RESULTADOS / "e07_linea.csv").round(3).to_string())
+
+
+def sensibilidad(vision, v0=500):
+    """Barre de a uno los supuestos sin fuente (`linea.SUPUESTOS`), con la física sin fuente apagada en el resto.
+
+    Todo a `v0` mm/s, resbale 0–4 %, 172 s (≈ 1.000 piezas), y se escribe resultados/e07_sensibilidad.csv."""
+    filas = []
+    for nombre, valores in SUPUESTOS.items():
+        for valor in valores:
+            for e in ESTRATEGIAS:
+                par = Parametros(v0=v0, dt=0.0005).con_variabilidad(**{nombre: valor})
+                r = simular(par, e, vision, duracion=172, semilla=7).resumen()
+                filas.append(dict(supuesto=nombre, valor=valor, estrategia=e, malas_retiradas=r["malas_retiradas"],
+                                  buenas_arrastradas=r["buenas_arrastradas"], malas_pasan=r["malas_pasan"],
+                                  malas_pasan_avisadas=r["malas_pasan_avisadas"]))
+    S = pd.DataFrame(filas)
+    S.to_csv(RESULTADOS / "e07_sensibilidad.csv", index=False)
+    print(S.round(3).to_string())
 
 
 def animar(estrategia, vision, v0=400, segundos=8.0, fps=20):
     par = Parametros(v0=v0, p_mala=0.25)
-    sim = simular(par, estrategia, vision, duracion=segundos + 2, semilla=11)
+    sim = simular(par, estrategia, vision, duracion=segundos + 2, semilla=11)  # parámetros fijos: solo ilustra
     esc, x_min, x_max, H = 2.2, -90, 320, 250
     W = int((x_max - x_min) * esc)
     y_cinta = 120
