@@ -62,6 +62,20 @@ def _desv(p, c):
     return float(d.max()), float(np.percentile(d, 95))
 
 
+def huecos_anillo(mascara: np.ndarray) -> tuple[int, float]:
+    """(cantidad, área en px²) de los huecos interiores que no son el agujero central: perforaciones y poros.
+
+    Se cuentan solo los de más de 20 px² (el mismo corte de `n_agujeros`); los más chicos son ruido y
+    `segmentacion.limpiar` ya los tapó. No está en NOMBRES: no cambia la selección de rasgos de e05.
+    """
+    relleno, agujero = partes(mascara)
+    hueco = (relleno & (1 - mascara) & (1 - agujero)).astype(np.uint8)
+    _, _, st, _ = cv2.connectedComponentsWithStats(hueco, connectivity=4)
+    a = st[1:, 4]
+    a = a[a > 20]
+    return int(len(a)), float(a.sum())
+
+
 def calcular(g: np.ndarray, mascara: np.ndarray, pe, pi, ce: Circulo, ci: Circulo) -> dict:
     relleno, agujero = partes(mascara)
     cs, _ = cv2.findContours(relleno, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
