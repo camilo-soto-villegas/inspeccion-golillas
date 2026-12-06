@@ -31,13 +31,11 @@ import pandas as pd  # noqa: E402
 from scipy.optimize import brentq  # noqa: E402
 
 from golillas.estadistica import Plan, cota_superior, n_minimo, p_aceptar, plan  # noqa: E402
+from golillas.paleta import AMARILLO, AQUA, AZUL, EJE, GRILLA, GRIS, NARANJA, SUPERFICIE, TINTA, TINTA2  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 P_REQ = 0.02
 P_TABLA = (0.0025, 0.005, 0.01, 0.015, 0.02, 0.05)
-# paleta del repo (experimentos/comun.py), copiada para no importar un script desde otro (#32)
-AZUL, NARANJA, AQUA, AMARILLO, GRIS = "#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#b4b2a9"
-TINTA, TINTA2, GRILLA, EJE, SUPERFICIE = "#0b0b0b", "#52514e", "#e1e0d9", "#c3c2b7", "#fcfcfb"
 
 
 def p_aprueba_95(pl: Plan) -> float:

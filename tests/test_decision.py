@@ -1,6 +1,8 @@
 """Pruebas del umbral conformal (ADR 0015)."""
 
 import numpy as np
+import pytest
+from scipy.stats import chi2, f
 
 from golillas.decision import umbral_conformal
 
@@ -117,3 +119,104 @@ def test_las_tablas_de_e13_no_aprueban_piezas_sin_medir_ni_sin_umbral():
     T = pd.read_csv(res / "e13_informa.csv")
     renuka = T[T.conjunto == "roboflow_renuka_washer_defect"]
     assert len(renuka) == 8 and (renuka.clase_aiag == "sin umbral").all() and renuka.malas.isna().all()
+
+
+# ---------------------------------------------------------------- #28: umbral de Mahalanobis con n = 15 y d = 4
+CORR = np.array([[1, .5, .3, 0], [.5, 1, .2, .2], [.3, .2, 1, -.3], [0, .2, -.3, 1.]])
+
+
+def _falsa_alarma(umbral, repeticiones, semilla, corr, nuevas=300, n=15, **kw):
+    """Falsa alarma real (fracción de buenas nuevas gaussianas que supera el umbral) promediada en las calibraciones."""
+    from golillas.decision import Mahalanobis
+
+    rng = np.random.default_rng(semilla)
+    L = np.linalg.cholesky(corr)
+    tasas = []
+    for _ in range(repeticiones):
+        m = Mahalanobis(umbral=umbral, **kw).fit(rng.normal(size=(n, 4)) @ L.T)
+        tasas.append(float((m.puntaje(rng.normal(size=(nuevas, 4)) @ L.T) > m.t).mean()))
+    return float(np.mean(tasas))
+
+
+def test_hotelling_con_ledoit_wolf_es_mucho_mas_conservador_de_lo_declarado():
+    """El bug de #28: el nominal es 0,1 %, la falsa alarma real es unas decenas de veces menor."""
+    assert _falsa_alarma("hotelling", 150, 0, np.eye(4)) < 0.001 / 5
+
+
+def test_conformal_dejar_una_fuera_con_15_buenas_da_alfa_1_sobre_16():
+    from golillas.decision import Mahalanobis, _ajuste_n, umbral_conformal
+
+    X = np.random.default_rng(0).normal(size=(15, 4))
+    m = Mahalanobis(umbral="conformal").fit(X)
+    assert m.alfa == pytest.approx(1 / 16) and m.p == pytest.approx(15 / 16)
+    assert umbral_conformal(m.loo, 1 / 16) == m.loo.max()  # el mayor de los 15 puntajes sin ella
+    assert m.t == pytest.approx(m.loo.max() * _ajuste_n(15, 4)) and 0.97 < _ajuste_n(15, 4) < 0.98
+    assert _ajuste_n(5, 4) == 1.0
+    assert len(m.loo) == 15 and m.parametros()["umbral"] == m.t and m.parametros()["p"] == pytest.approx(15 / 16)
+    # p = 0,999 no se alcanza: con 15 buenas α < 1/16 no tiene umbral conformal
+    assert Mahalanobis(umbral="conformal", alfa=0.001).fit(X).t == float("inf")
+    # puntuar con el modelo que la incluye queda más bajo: por eso se deja una fuera
+    assert m.puntaje(X).max() < m.t
+
+
+def test_conformal_con_15_buenas_falsa_alarma_cerca_de_1_sobre_16_rapido():
+    """Versión corta (ruido de ±0,3 puntos): la de ±30 % con 2.000 calibraciones es la marcada `lento`."""
+    for corr in (np.eye(4), CORR):
+        fa = _falsa_alarma("conformal", 300, 1, corr)
+        assert 0.03 <= fa <= 1.3 / 16, fa
+
+
+@pytest.mark.lento
+def test_conformal_con_15_buenas_falsa_alarma_dentro_de_30_por_ciento_de_1_sobre_16():
+    """Criterio de #28: |falsa alarma − nominal| ≤ 30 % del nominal (6,25 % con 15 buenas), n = 15 y d = 4."""
+    for corr in (np.eye(4), CORR):
+        fa = _falsa_alarma("conformal", 2000, 11, corr)
+        assert 0.7 / 16 <= fa <= 1.3 / 16, fa
+
+
+def test_modelos_y_tolerancias_basicos():
+    from golillas.decision import Tolerancias, modelos
+
+    rng = np.random.default_rng(0)
+    Xb = rng.normal(size=(60, 4))
+    Xm = rng.normal(size=(10, 4)) + 8
+    X, y = np.r_[Xb, Xm], np.r_[np.zeros(60, int), np.ones(10, int)]
+    t = Tolerancias(4).fit(Xb)
+    assert t.predecir(Xm).all() and not t.predecir(Xb).mean() > 0.2
+    assert t.culpable(Xm[0], list("abcd")) and set(t.parametros()) == {"k", "mediana", "escala"}
+    for nombre, mod in modelos().items():
+        mod.fit(Xb, X, y)
+        pred = mod.predecir(X)
+        assert pred.shape == (70,), nombre
+        assert mod.puntaje(X).shape == (70,), nombre
+        assert pred[60:].mean() > pred[:60].mean(), nombre  # retira más las malas que las buenas
+
+
+def test_mahalanobis_chi2_hotelling_y_parametros_guardados():
+    from golillas.decision import Mahalanobis, mahalanobis_desde
+
+    X = np.random.default_rng(3).normal(size=(30, 4))
+    chi, hot = Mahalanobis().fit(X), Mahalanobis(umbral="hotelling").fit(X)
+    assert chi.t < hot.t
+    assert hot.t == pytest.approx(4 * 31 * 29 / (30 * 26) * f.ppf(0.999, 4, 26))
+    assert np.allclose(mahalanobis_desde(hot.parametros(), X), hot.puntaje(X))
+    assert Mahalanobis(umbral="hotelling").fit(X[:4]).t == pytest.approx(chi2.ppf(0.999, 4))  # n ≤ d: sin Hotelling
+
+
+def test_calibrar_conformal_reproduce_la_calibracion_guardada_y_el_inspector_la_usa():
+    import json
+
+    import pandas as pd
+
+    from golillas.datos import RAIZ
+    from golillas.decision import Estado, calibrar_conformal
+    from golillas.inspector import CALIBRACION, Inspector
+
+    cal = json.loads(CALIBRACION.read_text(encoding="utf-8"))
+    assert cal["modelo"] == "mahalanobis_conformal" and cal["parametros"]["p"] == pytest.approx(15 / 16)
+    nuevo = calibrar_conformal(cal, pd.read_csv(RAIZ / "resultados" / "e05_rasgos.csv"))
+    assert nuevo["parametros"]["umbral"] == pytest.approx(cal["parametros"]["umbral"])
+    assert 10 < cal["parametros"]["umbral"] < 56.18  # bajó respecto de Hotelling (56,2)
+    assert Inspector(nuevo).modelo == "mahalanobis_conformal"
+    assert Inspector(nuevo)._puntaje(np.array(cal["parametros"]["media"])[None, :])[1] == cal["parametros"]["umbral"]
+    assert Estado.RETIRAR.retira

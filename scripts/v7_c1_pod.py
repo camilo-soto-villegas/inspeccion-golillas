@@ -38,161 +38,26 @@ figura), `resultados/v7_c1_clasica_vista0.csv` y `docs/figuras/v7_c1_pod.png`. C
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from scipy.optimize import brentq, minimize_scalar  # noqa: E402
-from scipy.special import expit, logit  # noqa: E402
-from scipy.stats import chi2  # noqa: E402
+from scipy.special import expit  # noqa: E402
 
-RAIZ = Path(__file__).resolve().parents[1]
-RES = RAIZ / "resultados"
-FIG = RAIZ / "docs" / "figuras"
-
-CONJUNTOS = {"manta_red_washer": "MANTA roja", "manta_yellow_green_washer": "MANTA amarillo-verde"}
-METODOS = ["clasica_4", "clasica_v3_6", "patchcore_propio", "patchcore", "padim", "dinomaly", "winclip"]
-GRUPOS = ("fragmentation", "stain", "scratch", "multi_anomalies")  # el resto va a «otros»
-C_UNO = chi2.ppf(0.90, 1)  # 2,706: cota unilateral del 95 % para a90 (perfil de verosimilitud)
-C_DOS = chi2.ppf(0.95, 2)  # 5,991: contorno conjunto del 95 % de (b0, b1), solo sensibilidad
-ALFA_PRUEBA = 0.05
-TOPE_LOG = np.log(1e8)  # px: muy por encima de una vista entera (65.536 px); si no cierra antes, es infinito
-VISTA_PX = 256 * 256
-
-# Paleta del repo (experimentos/comun.py): azul = curva, naranja = a90/95, gris = datos
-AZUL, NARANJA, GRIS, TINTA, TINTA2 = "#2a78d6", "#eb6834", "#b4b2a9", "#0b0b0b", "#52514e"
-GRILLA, EJE, SUPERFICIE = "#e1e0d9", "#c3c2b7", "#fcfcfb"
-
-
-# ---------------------------------------------------------------- verosimilitud logística
-def loglik(eta: np.ndarray, y: np.ndarray) -> float:
-    return float(np.sum(y * eta - np.logaddexp(0.0, eta)))
-
-
-def ajustar(X: np.ndarray, y: np.ndarray, iters: int = 500) -> tuple[np.ndarray, float]:
-    """Máxima verosimilitud por Newton con medio paso; si hay separación, llega al supremo (finito)."""
-    b = np.zeros(X.shape[1])
-    l_ant = loglik(X @ b, y)
-    for _ in range(iters):
-        p = expit(X @ b)
-        g = X.T @ (y - p)
-        H = X.T @ (X * (p * (1 - p))[:, None])
-        paso = np.linalg.lstsq(H + 1e-10 * np.eye(len(b)), g, rcond=None)[0]
-        t = 1.0
-        while True:
-            bn = b + t * paso
-            ln = loglik(X @ bn, y)
-            if ln >= l_ant - 1e-12 or t < 1e-10:
-                break
-            t /= 2
-        b, cambio, l_ant = bn, ln - l_ant, ln
-        if abs(cambio) < 1e-11:
-            break
-    return b, l_ant
-
-
-def separa(x: np.ndarray, y: np.ndarray) -> bool:
-    """El tamaño separa por completo (o casi) las detectadas de las perdidas."""
-    si, no = x[y == 1], x[y == 0]
-    return bool(si.min() >= no.max() or si.max() <= no.min())
-
-
-def perfil(x: np.ndarray, y: np.ndarray, p: float, L: float) -> float:
-    """Máxima log-verosimilitud con log(a_p) = L fijo: η = logit(p) + b1 (x − L), con b1 > 0."""
-    lp = logit(p)
-    r = minimize_scalar(lambda t: -loglik(lp + np.exp(t) * (x - L), y), bounds=(-15.0, 8.0), method="bounded",
-                        options={"xatol": 1e-10})
-    return -float(r.fun)
-
-
-def cota_superior(x: np.ndarray, y: np.ndarray, p: float, l_max: float, L_hat: float, c: float) -> float:
-    """Mayor log(a_p) con 2 (ℓ̂ − ℓ_perfil) ≤ c; infinito si no cierra bajo TOPE_LOG."""
-    def g(L: float) -> float:
-        return 2 * (l_max - perfil(x, y, p, L)) - c
-
-    a, paso = L_hat, 0.02
-    while a < TOPE_LOG:
-        b = min(a + paso, TOPE_LOG)
-        if g(b) > 0:
-            return brentq(g, a, b, xtol=1e-8)
-        a, paso = b, paso * 1.25
-    return np.inf
-
-
-# ---------------------------------------------------------------- un ajuste
-def curva_pod(x: np.ndarray, y: np.ndarray, area: np.ndarray, grupo: np.ndarray) -> dict:
-    n, d = len(y), int(y.sum())
-    fila = dict(n=n, detectadas=d, area_min=float(area.min()), area_max=float(area.max()))
-    if d in (0, n):
-        return fila | dict(estado="todas" if d == n else "ninguna", lectura="sin ajuste posible: " +
-                           ("detecta todas" if d == n else "no detecta ninguna"))
-    if separa(x, y):
-        return fila | dict(estado="separacion", lectura="sin ajuste posible: el tamaño separa por completo")
-    uno = np.ones(n)
-    l0 = loglik(np.full(n, logit(d / n)), y)
-    (b0, b1), l1 = ajustar(np.c_[uno, x], y)
-    D = 2 * (l1 - l0)
-    p_pend = float(chi2.sf(D, 1))
-    _, l_lin = ajustar(np.c_[uno, area / 1000.0], y)  # área en miles de px, solo para la deviance
-    # mezcla de tipos de defecto: el grupo como factor (el primero presente queda de referencia)
-    presentes = [g for g in (*GRUPOS, "otros") if (grupo == g).any()]
-    Xg = np.c_[uno, x, *[(grupo == g).astype(float) for g in presentes[1:]]]
-    _, l_g = ajustar(Xg, y)
-    sep_g = [g for g in presentes if y[grupo == g].min() == y[grupo == g].max()]
-    D_g = 2 * (l_g - l1)
-    p_mezcla = float(chi2.sf(D_g, len(presentes) - 1))
-    fila |= dict(b0=b0, b1=b1, D_pendiente=D, p_pendiente=p_pend, dev_log=-2 * l1, dev_lineal=-2 * l_lin,
-                 delta_dev_lineal_menos_log=2 * (l1 - l_lin), D_mezcla=D_g, gl_mezcla=len(presentes) - 1,
-                 p_mezcla=p_mezcla, grupos_separados="/".join(sep_g))
-    hay_curva = b1 > 0 and p_pend < ALFA_PRUEBA
-    if b1 > 0:
-        fila |= dict(a50=float(np.exp(-b0 / b1)), a90=float(np.exp((logit(0.9) - b0) / b1)))
-        L90 = (logit(0.9) - b0) / b1
-        fila |= dict(a90_95=float(np.exp(cota_superior(x, y, 0.9, l1, L90, C_UNO))),
-                     a90_95_conjunto=float(np.exp(cota_superior(x, y, 0.9, l1, L90, C_DOS))))
-    if not hay_curva:
-        fila |= dict(estado="sin_relacion", lectura="sin curva POD: la pendiente no es positiva con p < 0,05 "
-                     + f"(b1 = {b1:.2f}, p = {p_pend:.3f})".replace(".", ","))
-        return fila
-    a95 = fila["a90_95"]
-    asegura = float((area >= a95).mean()) if np.isfinite(a95) else 0.0
-    fila |= dict(estado="curva", frac_aseguradas=asegura)
-    if not np.isfinite(a95):
-        lectura = "no alcanza el 90 % en el rango medido (la cota no cierra)"
-    elif a95 > area.max():
-        lectura = "no alcanza el 90 % en el rango medido"
-    else:
-        lectura = f"a90/95 = {miles(a95)} px; el {asegura:.0%} de las malas tiene un defecto de ese tamaño o más"
-        lectura = lectura.replace("%", " %")
-    if p_mezcla < ALFA_PRUEBA:
-        p_txt = "p < 0,0001" if p_mezcla < 1e-4 else f"p = {p_mezcla:.4f}".replace(".", ",")
-        lectura += f" · mezcla de tipos de defecto ({p_txt})"
-    return fila | dict(lectura=lectura)
-
-
-def banda(x: np.ndarray, y: np.ndarray, b0: float, b1: float, l1: float) -> pd.DataFrame:
-    """La curva ajustada y su cota inferior del 95 % (a_p/95 para p de 0,05 a 0,95), para la figura."""
-    filas = []
-    for p in np.round(np.arange(0.05, 0.951, 0.05), 2):
-        Lp = (logit(p) - b0) / b1
-        filas.append(dict(p=p, a_p=float(np.exp(Lp)), a_p_95=float(np.exp(cota_superior(x, y, p, l1, Lp, C_UNO)))))
-    return pd.DataFrame(filas)
-
-
-# ---------------------------------------------------------------- todo
-def datos() -> pd.DataFrame:
-    areas = pd.read_csv(RES / "v7_c1_areas.csv")
-    pun = pd.read_csv(RES / "e13_metodos_puntajes.csv")
-    pun = pun[pun.mala & pun.metodo.isin(METODOS)][["conjunto", "metodo", "pieza", "defecto", "retira"]]
-    d = pun.merge(areas.drop(columns="defecto"), on=["conjunto", "pieza"], how="left", validate="many_to_one")
-    if d.a_max.isna().any() or len(d) != len(METODOS) * len(areas):
-        raise ValueError("las malas de e13 y la tabla de áreas no calzan")
-    d["grupo"] = np.where(d.defecto.isin(GRUPOS), d.defecto, "otros")
-    return d
+from golillas.paleta import AZUL, EJE, FIG, GRILLA, GRIS, NARANJA, SUPERFICIE, TINTA, TINTA2  # noqa: E402
+from golillas.pod import (  # noqa: E402
+    CONJUNTOS,
+    METODOS,
+    RES,
+    VISTA_PX,
+    ajustar,
+    banda,
+    curva_pod,
+    datos,
+    miles,
+)
 
 
 def main() -> None:
@@ -226,10 +91,6 @@ def main() -> None:
     print(P[P.medida == "a_max"][["conjunto", "metodo", "lectura"]].to_string(index=False))
     print(P[P.medida == "a_total"][cols].to_string(index=False, float_format=lambda v: f"{v:.4g}"))
     print(V.to_string(index=False))
-
-
-def miles(v: float) -> str:
-    return f"{v:,.0f}".replace(",", ".")
 
 
 def figura(d: pd.DataFrame, P: pd.DataFrame, B: pd.DataFrame) -> None:
