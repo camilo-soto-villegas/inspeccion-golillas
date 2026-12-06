@@ -1,0 +1,16 @@
+{
+ "anomalydino": {
+  "protrusion_detectadas": 70,
+  "n": 524,
+  "e14_detectadas": 68,
+  "e14_n": 524,
+  "lectura": "no explica"
+ },
+ "dinomaly": {
+  "protrusion_detectadas": 43,
+  "n": 524,
+  "e14_detectadas": 38,
+  "e14_n": 524,
+  "lectura": "no explica"
+ }
+}

@@ -1,0 +1,20 @@
+{
+  "alfa": 0.03,
+  "comando": [
+    "experimentos/e17_hibridos.py",
+    "--tableta"
+  ],
+  "commit": "2643ac9b7b051d01728432f24d401bc2ed839a12",
+  "commit_sucio": true,
+  "fecha": "2026-12-06T12:21:40+00:00",
+  "librerias": {
+    "numpy": "2.5.5",
+    "opencv-python-headless": "5.1.0.95",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1"
+  },
+  "paquete": "golillas 0.8.0",
+  "plataforma": "Darwin arm64",
+  "python": "3.13.14",
+  "semilla": null
+}

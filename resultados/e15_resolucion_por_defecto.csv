@@ -1,0 +1,13 @@
+metodo,defecto,n,detectadas
+anomalydino,fragmentation,19,19
+anomalydino,indentation,2,2
+anomalydino,multi_anomalies,10,10
+anomalydino,protrusion,524,70
+anomalydino,scratch,16,15
+anomalydino,stain,15,13
+dinomaly,fragmentation,19,19
+dinomaly,indentation,2,2
+dinomaly,multi_anomalies,10,9
+dinomaly,protrusion,524,43
+dinomaly,scratch,16,14
+dinomaly,stain,15,12

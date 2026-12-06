@@ -55,6 +55,8 @@ La tableta roja es la única pieza de MANTA con malas de sobra para el plan del 
 4. **El SPRT descarta a los 6 entre la mala 4 y la 6**; la prueba fija necesita revisar 523 para lo mismo.
 5. **El corte de Dinomaly a las 2 h no cambia nada.** Con sus 5.000 pasos completos (solo informa) pierde 482 malas en vez de 489, y retira las mismas 19 buenas.
 
+**Por qué se escapa la protrusión (exploratorio, [ADR 0026](docs/adr/0026-observabilidad-protrusion.md)).** No es la resolución ni el recorte: con la foto sin reducir y sin recorte, AnomalyDINO y Dinomaly detectan las mismas protrusiones (70 y 43 de 524, contra 68 y 38). MANTA marca la protrusión como **la pieza entera**: es un cambio de forma global, y los métodos de IA comparan trozos de la imagen, que siguen pareciendo normales. Un detector que solo mira la silueta (`forma`, diseñado con golillas sintéticas) encuentra **251 de 524 (48 %), 3,7 veces más** que la mejor IA. Es una pista, no una demostración: la hipótesis salió después de ver la prueba, y confirmarla pide otra prueba sellada.
+
 Esto no dice nada de golillas. Muestra que el procedimiento de la guía llega a una decisión con datos reales: demuestra lo que se puede (el falso rechazo) y dice cuánto falta en lo que no. Detalle y observaciones en el [ADR 0024](docs/adr/0024-v8-demostrar-cumplimiento-y-alcance.md).
 
 ## 3. En la línea: un buen detector puede perderlo todo

@@ -25,7 +25,7 @@ import pandas as pd
 from golillas import corrida, fusion
 from golillas.datos import RESULTADOS
 from golillas.decision import clase_aiag
-from golillas.estadistica import alfa_con_no_medidas, cota_superior
+from golillas.estadistica import cota_superior
 
 ALFA = 0.03
 MS_MAX = 100.0
@@ -67,6 +67,16 @@ def fila_resultado(base, y, defectos, res, ms):
     return f
 
 
+def fusion_y_alfas(cal, pr):
+    """Calibra la fusión, decide la prueba y devuelve el α' y las no medidas que usó cada componente."""
+    fu = fusion.calibrar(cal, ALFA)
+    res = fu.decidir([pr[n] for n in fu.nombres])
+    info = {}
+    for n, u in zip(fu.nombres, fu.umbrales):
+        info[f"alfa_prima_{n}"], info[f"no_medidas_calibra_{n}"] = u.alfa_prima, u.no_medidas
+    return res, info
+
+
 def matrices(P, C, metodo, piezas_p, piezas_c):
     """Puntaje por pieza (máximo de vistas; ∞ si alguna no midió) de un método, alineado a las piezas dadas."""
     def vec(T, piezas):
@@ -101,10 +111,10 @@ def golillas():
                 T, P, C = (d[d.conjunto == conjunto] for d in de(m))
                 cal[m], pr[m] = matrices(P, C, m, piezas_p, piezas_c)
                 ms.append(float(T[T.metodo == m].ms_cpu.iloc[0]))
-            res = fusion.fusionar(cal, pr, ALFA)
+            res, alfas = fusion_y_alfas(cal, pr)
             lat = dict(ms_serie=fusion.latencia_serie(ms), ms_paralelo=fusion.latencia_paralelo(ms))
             f = fila_resultado(dict(conjunto=conjunto, hibrido=nombre, componentes="+".join(comp), sufijo=suf),
-                               y, defectos, res, lat)
+                               y, defectos, res, {**lat, **alfas})
             f["cumple"] = bool(f["clase_aiag"] == "aceptable" and lat["ms_serie"] <= MS_MAX)
             filas.append(f)
             print(f"{conjunto} {nombre}: detecta {f['detectadas']}/{f['n_malas']}, retira {f['falsas']}/{f['n_buenas']}"
@@ -157,12 +167,9 @@ def tableta():
         cal, pr = {}, {}
         for m in comp:
             cal[m], pr[m] = matrices(P, C, m, piezas_p, piezas_c)
-        res = fusion.fusionar(cal, pr, ALFA)
+        res, alfas = fusion_y_alfas(cal, pr)
         f = fila_resultado(dict(conjunto="manta_red_tablet", hibrido=nombre, componentes="+".join(comp)),
-                           y, defectos, res, {})
-        no_med = int((~np.isfinite(cal["forma"])).sum())
-        f["alfa_prima_forma"] = alfa_con_no_medidas(ALFA / len(comp), no_med, len(piezas_c))
-        f["no_medidas_calibra_forma"] = no_med
+                           y, defectos, res, alfas)
         filas.append(f)
         print(f"tableta {nombre}: detecta {f['detectadas']}/{f['n_malas']} (protrusión {f.get('det_protrusion')}), "
               f"retira {f['falsas']}/{f['n_buenas']} buenas · disparos {f['disparos']}")

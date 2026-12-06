@@ -35,3 +35,7 @@ En norea-node, después de e15 parte B y mirando `nvidia-smi`. Antes, `--humo --
 
 ## Resultado
 *(Se completa después de correr, sin cambiar lo de arriba. Las desviaciones se anotan con su razón.)*
+
+**Tableta roja (exploratorio, 6 dic).** Corrió antes que e13: `forma` sola detecta 251 de 524 protrusiones y 277 de 586 malas, retirando 23 de 1.186 buenas; fusionada con Dinomaly sin recorte o con AnomalyDINO a 350 px detecta menos protrusiones (121 y 131), porque la fusión le deja a cada componente la mitad del α. Tabla y lectura en el [ADR 0026](0026-observabilidad-protrusion.md), sección H3. No cambia el ADR 0024.
+
+**Humo (6 dic).** El primer humo en CPU murió por memoria RAM del servidor al llegar a Dinomaly (corría en paralelo con e15). Se repitió en la GPU, ya sin e15: `--humo --sufijo _v8 --semillas 0,1` (64 min) y `--humo --sufijo _v8_1vista --vistas 1` (4 min), los dos completos y sin errores, con α', p95 y p99 en las tablas y el calendario de Dinomaly terminado. La corrida principal partió el 6 dic a las 09:19 en el commit `2643ac9`, sin cambios locales.
