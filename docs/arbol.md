@@ -34,6 +34,22 @@ flowchart TD
     P6 --> P7["P7 Línea<br/>★ encoder en la cinta<br/>ADR 0012"]
 ```
 
+## De la v6 a la v8: demostrar, explicar y combinar
+
+Desde la v6 el árbol deja de buscar «el» detector y pasa a preguntar qué se puede demostrar con los datos que hay, por qué falla lo que falla y si combinar detectores ayuda.
+
+```mermaid
+flowchart TD
+    SA["v5 · Estado del arte (e13)<br/>ninguno cumple · ADR 0017"] --> V6["v6 · Embudo para elegir sin gastar datos<br/>ADR 0019 a 0021"]
+    V6 --> V7["v7 · Guía según las malas que tengas<br/>S1 a S5 · ADR 0022 y 0023"]
+    V7 --> V8["v8 · Qué es demostrar y la tableta roja<br/>falso rechazo sí, no detección no · ADR 0024"]
+    V8 --> OB["¿Por qué se escapa la protrusión?<br/>MANTA la anota como la pieza entera · ADR 0026"]
+    OB --> FO["Detector de forma global<br/>y fusión de detectores · ADR 0027"]
+    V7 --> SU["Clásica superficial<br/>(rayas, manchas) · ADR 0025"]
+    SU & FO --> RM["Re-medición de e13 con el protocolo corregido<br/>y los híbridos · ADR 0029"]
+    V8 --> SI["Sistema simulado: plazo y capacidad<br/>la línea no mejora al detector · ADR 0028"]
+```
+
 ## N3: lo que se probó en cada proceso
 
 | Proceso | Técnicas probadas | Elegida | Criterio | ADR |

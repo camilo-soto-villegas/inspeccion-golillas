@@ -470,7 +470,8 @@ def corrida():
                    for r in T.itertuples() if r.aplica and pd.isna(getattr(r, "error", np.nan))}
         decidir(f"enfoque_v5{SUFIJO}", elegido or "ninguno",
                 "ADR 0017: en cada golilla de MANTA, no detección ≤ 2 % y falsas ≤ 5 % (AIAG aceptable) con umbral "
-                "conformal α = 3 %, y ≤ 100 ms por pieza en la CPU del servidor; gana la mayor detección media; "
+                "conformal α' (α = 3 % corregido por las no medidas, ADR 0029), y ≤ 100 ms por pieza en la CPU del "
+                "servidor; gana la mayor detección media; "
                 "empate ≤ 2 puntos → clásica, sin entrenamiento, con entrenamiento, texto; después, la más rápida",
                 experimento="e13", adoptado=elegido is not None, ninguno_cumple=elegido is None, detalle=detalle,
                 vistas=VISTAS)

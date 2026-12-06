@@ -29,5 +29,12 @@
 | **Riesgo del cliente y del fabricante** | Aceptar un inspector que no cumple, y rechazar uno que sí cumple. |
 | **SPRT calibrado** | La prueba secuencial con límites ajustados para que sus riesgos reales, calculados de forma exacta, no pasen de los nominales. |
 | **No evaluable / sin umbral** | Estados de decisión ([#2](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/2)): una pieza que no se pudo medir, o un inspector sin umbral calibrado. En ninguno de los dos se aprueba la pieza. |
+| **Plazo** | El tiempo que tiene la visión para decidir antes de que la pieza llegue al soplador: distancia cámara-soplador dividida por la velocidad de la cinta. Si decide tarde, la pieza pasa ([ADR 0028](adr/0028-sistema-simulado.md)). |
+| **Capacidad** | Cuántas piezas por segundo procesa la visión. Con N procesos en paralelo es N dividido por la latencia; si llegan más piezas, se arma una cola. Más procesos suben la capacidad, no el plazo. |
+| **Latencia p95** | El tiempo por pieza que el 95 % de las piezas no supera. Para el plazo importa más que la mediana, porque una pieza lenta también llega tarde. |
+| **Híbrido (fusión Bonferroni conformal)** | Varios detectores juntos: cada uno con su umbral conformal a α/K (K detectores), y la pieza se retira si cualquiera la marca o no la puede medir. Así el falso rechazo total queda acotado por α, en promedio ([ADR 0027](adr/0027-fusion-y-forma.md)). |
+| **Observable** | Un defecto es observable para un modelo si sigue visible en la imagen que el modelo recibe, después de reducirla y recortarla ([ADR 0026](adr/0026-observabilidad-protrusion.md)). |
+| **Exploratorio** | Un análisis que explica o sugiere, pero no demuestra, porque usa datos ya vistos o hipótesis formadas después de mirarlos. |
+| **Re-medición** | Volver a medir con los mismos datos y un protocolo corregido. Sirve para comparar métodos, no como prueba ciega nueva ([ADR 0029](adr/0029-e13-v8-remedicion.md)). |
 
 Volver al [índice](README.md).
