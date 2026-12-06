@@ -1,0 +1,23 @@
+{
+  "comando": [
+    "experimentos/e16_sistema.py",
+    "--sufijo",
+    "_v8"
+  ],
+  "commit": "b3b3535588145ddb9cadb1be3070a3f90012669d",
+  "commit_sucio": false,
+  "estrategia": "encoder",
+  "fecha": "2026-12-06T23:36:46+00:00",
+  "librerias": {
+    "numpy": "2.5.5",
+    "opencv-python-headless": "5.1.0.95",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+  },
+  "paquete": "golillas 0.8.0",
+  "plataforma": "Darwin arm64",
+  "python": "3.13.14",
+  "semilla": null,
+  "sufijo": "_v8"
+}
