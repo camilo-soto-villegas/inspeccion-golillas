@@ -6,9 +6,10 @@ Dos familias:
 - Supervisadas: aprenden de buenas y malas. Necesitan ejemplos de cada defecto.
 
 Alcance (ADR 0020, docs/valores.md filas 39 y 40): `modelos()`, `Tolerancias` y el p = 0,999 de
-`Mahalanobis` son de las versiones 1 a 4 (e06 a e11 y el inspector de calibracion.json), que
+`Mahalanobis` (χ² y Hotelling) son de las versiones 1 a 4 (e06 a e11 y el inspector de calibracion.json), que
 reproducen los ADR 0011 a 0014. Desde e13 deciden `umbral_conformal`, `ic_exacto` y `clase_aiag`;
-la clásica usa solo la distancia de `Mahalanobis`, y su umbral `t` no se usa.
+la clásica usa solo la distancia de `Mahalanobis`, y su umbral `t` no se usa. El inspector de
+`calibracion.json` usa desde el 2026-12-06 `Mahalanobis(umbral="conformal")` (#28, ADR 0011).
 
 Qué se hace con cada pieza lo dice `estados` (#2), la misma regla en el inspector y en e13: solo
 `Estado.APROBADA` deja pasar una pieza; sin medir, con NaN o sin umbral, nunca se aprueba.
@@ -66,31 +67,74 @@ class Tolerancias:
         return [nombres[i] for i in np.argsort(-z) if z[i] > self.k]
 
 
+def _ajuste_n(n: int, d: int) -> float:
+    """Razón g(n)/g(n−1) del factor de predicción de Hotelling, g(n) = (n+1)(n−1)/(n(n−d)).
+
+    Los puntajes «sin ella» salen de modelos con n − 1 buenas, que estiman peor y puntúan más alto que el
+    modelo final con n. La razón (≈ 0,975 con n = 15 y d = 4) los lleva a la escala del modelo con n.
+    Con n ≤ d + 1 no hay corrección.
+    """
+    if n <= d + 1:
+        return 1.0
+
+    def g(m):
+        return (m + 1) * (m - 1) / (m * (m - d))
+
+    return g(n) / g(n - 1)
+
+
 class Mahalanobis:
     """Distancia de Mahalanobis² a la nube de golillas buenas.
 
     Umbral "chi2": supone que la media y la covarianza se conocen exactas.
     Umbral "hotelling": región de predicción T² para una pieza NUEVA cuando media y
     covarianza se estimaron con solo n piezas: d(n+1)(n−1)/(n(n−d))·F(d, n−d).
-    Con n = 14 y d = 4 el umbral sube de 18,5 a ≈ 63.
+    Con n = 14 y d = 4 el umbral sube de 18,5 a ≈ 63. Vale para la covarianza muestral insesgada; con
+    StandardScaler + Ledoit-Wolf (lo que se usa aquí) queda unas 18 veces más conservador que lo
+    declarado (#28): con n = 15 y d = 4 la falsa alarma real es 0,0056 % y no 0,1 %. Se conserva solo
+    para reproducir los ADR 0011 a 0014.
+    Umbral "conformal" (#28, ADR 0011, 2026-12-06): calibra el umbral con las propias buenas sin suponer
+    nada de la forma del estimador. Cada buena se puntúa con un modelo ajustado SIN ella (dejar una fuera) y
+    el umbral es el puntaje conformal de esos n puntajes (`umbral_conformal`), por la razón de escala
+    n contra n − 1 (`_ajuste_n`). Con n buenas el menor α
+    alcanzable es 1/(n+1): con 15 son 6,25 %, no el 0,1 % de p = 0,999. `alfa` por defecto es ese mínimo.
     """
 
     una_clase = True
 
-    def __init__(self, p=0.999, umbral="chi2"):
+    def __init__(self, p=0.999, umbral="chi2", alfa=None):
         self.p = p
         self.tipo = umbral
+        self.alfa = alfa
 
     def fit(self, Xb, X=None, y=None):
         Xb = _limpio(Xb)
         n, d = Xb.shape
-        self.sc = StandardScaler().fit(Xb)
-        self.cov = LedoitWolf().fit(self.sc.transform(Xb))
-        if self.tipo == "hotelling" and n > d:
+        self.sc, self.cov = self._ajustar(Xb)
+        if self.tipo == "conformal":
+            self.loo = self.puntajes_sin_ella(Xb)
+            self.alfa = 1 / (n + 1) if self.alfa is None else self.alfa
+            self.t = umbral_conformal(self.loo, self.alfa) * _ajuste_n(n, d)
+            self.p = 1 - self.alfa
+        elif self.tipo == "hotelling" and n > d:
             self.t = d * (n + 1) * (n - 1) / (n * (n - d)) * f.ppf(self.p, d, n - d)
         else:
             self.t = chi2.ppf(self.p, d)
         return self
+
+    @staticmethod
+    def _ajustar(Xb):
+        sc = StandardScaler().fit(Xb)
+        return sc, LedoitWolf().fit(sc.transform(Xb))
+
+    def puntajes_sin_ella(self, Xb):
+        """Mahalanobis² de cada buena con el modelo ajustado con las otras n − 1 (dejar una fuera)."""
+        Xb = _limpio(Xb)
+        out = []
+        for i in range(len(Xb)):
+            sc, cov = self._ajustar(np.delete(Xb, i, axis=0))
+            out.append(float(cov.mahalanobis(sc.transform(Xb[i:i + 1]))[0]))
+        return np.array(out)
 
     def puntaje(self, X):
         return self.cov.mahalanobis(self.sc.transform(_limpio(X)))
@@ -117,6 +161,25 @@ def umbral_conformal(puntajes, alfa: float) -> float:
     s = s[np.isfinite(s)]
     k = int(np.ceil((len(s) + 1) * (1 - alfa) - 1e-9))
     return float(s[k - 1]) if 1 <= k <= len(s) else float("inf")
+
+
+def calibrar_conformal(cal: dict, rasgos) -> dict:
+    """Calibración del inspector con el umbral conformal «dejar una fuera» (#28); el resto de `cal` queda igual.
+
+    `rasgos`: tabla de `resultados/e05_rasgos.csv` (columnas `split`, `clase` y los rasgos de `cal`).
+    """
+    F = cal["rasgos"]
+    reales = rasgos[rasgos.split == "real"]
+    Xb = reales[reales.clase == "buena"][F].to_numpy(float)
+    modelo = Mahalanobis(umbral="conformal").fit(Xb)
+    nuevo = dict(cal)
+    nuevo["modelo"] = "mahalanobis_conformal"
+    nuevo["parametros"] = modelo.parametros()
+    nuevo["explicacion"] = dict(mediana=Tolerancias(3).fit(Xb).med.tolist(),
+                                escala=Tolerancias(3).fit(Xb).esc.tolist(), k=3)
+    nuevo["origen"] = (f"{len(Xb)} golillas buenas reales (data/real/buenas); umbral conformal dejando una fuera, "
+                       f"α = 1/{len(Xb) + 1} (#28)")
+    return nuevo
 
 
 class Estado(StrEnum):
