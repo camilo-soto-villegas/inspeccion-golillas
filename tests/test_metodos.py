@@ -19,7 +19,7 @@ def _piezas(n, semilla=0, defecto="ninguno", escala=1.0, clara=False):
 
 
 def test_familias_y_desempate_del_adr():
-    assert len(METODOS) == 8
+    assert len(METODOS) == 9
     assert {FAMILIA[m] for m in METODOS} == set(EXPLICA)
     assert EXPLICA["clasica"] < EXPLICA["sin_entrenamiento"] < EXPLICA["con_entrenamiento"] < EXPLICA["texto"]
 

@@ -13,26 +13,50 @@ import numpy as np
 K5 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
 
 
-def limpiar(fg: np.ndarray) -> np.ndarray:
-    """Se queda con la pieza más grande que no toca el borde y tapa los huecos chicos."""
+AREA_RUIDO = 20  # px²: un hueco interior más chico es ruido de umbral y se tapa; uno mayor es un agujero de verdad
+# (la misma cifra con que `rasgos.calcular` cuenta `n_agujeros`). Es absoluta a propósito: la cadena lleva toda
+# pieza a ≈ 50 px de radio (ADR 0017), así que 20 px² son ≈ 0,25 % del área de la pieza, no un porcentaje de ella.
+
+
+def limpiar_detallada(fg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Limpia la máscara y devuelve también el área (px²) de cada hueco interior, medida antes de tapar.
+
+    Se queda con la pieza más grande (las que tocan el borde pesan 0,05, como antes) y, si la elegida
+    toca el borde, devuelve una máscara vacía: una pieza cortada por la imagen no es evaluable y la
+    cadena la retira (#26, #14). De los huecos interiores solo tapa los de menos de `AREA_RUIDO` px²
+    y nunca el que contiene el centro de la pieza, aunque sea chico (golillas de d/D < 0,22).
+    """
     fg = (fg > 0).astype(np.uint8)
+    vacia = np.zeros_like(fg), np.zeros(0, int)
     n, lab, st, _ = cv2.connectedComponentsWithStats(fg, connectivity=8)
     if n <= 1:
-        return np.zeros_like(fg)
+        return vacia
     h, w = fg.shape
     x, y, ww, hh, a = (st[1:, i] for i in range(5))
     toca = (x == 0) | (y == 0) | (x + ww >= w) | (y + hh >= h)
-    i = 1 + int(np.argmax(a * np.where(toca, 0.05, 1.0)))
-    m = (lab == i).astype(np.uint8)
+    k = int(np.argmax(a * np.where(toca, 0.05, 1.0)))
+    if toca[k]:
+        return vacia
+    m = (lab == 1 + k).astype(np.uint8)
     n2, lab2, st2, _ = cv2.connectedComponentsWithStats(1 - m, connectivity=4)
-    area = int(m.sum())
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    mom = cv2.moments(max(cnts, key=cv2.contourArea))
+    centro = (int(round(mom["m01"] / mom["m00"])), int(round(mom["m10"] / mom["m00"]))) if mom["m00"] else None
+    id_centro = int(lab2[centro]) if centro is not None else 0  # 0 = el centro es material
+    areas = []
     for j in range(1, n2):
         x2, y2, w2, h2, a2 = st2[j]
         if x2 == 0 or y2 == 0 or x2 + w2 >= w or y2 + h2 >= h:
-            continue
-        if a2 < 0.05 * area:
+            continue  # el fondo exterior
+        areas.append(int(a2))
+        if a2 < AREA_RUIDO and j != id_centro:
             m[lab2 == j] = 1
-    return m
+    return m, np.array(areas, int)
+
+
+def limpiar(fg: np.ndarray) -> np.ndarray:
+    """Se queda con la pieza más grande, vacía si toca el borde, y tapa solo los huecos de ruido."""
+    return limpiar_detallada(fg)[0]
 
 
 def _otsu(g):
