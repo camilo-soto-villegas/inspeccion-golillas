@@ -1,0 +1,21 @@
+{
+  "alfa": 0.03,
+  "comando": [
+    "experimentos/e18_v7_v8.py"
+  ],
+  "commit": "3570b37b6a945ecbe5cb2afd191d737b757404da",
+  "commit_sucio": false,
+  "fecha": "2026-12-06T23:38:20+00:00",
+  "librerias": {
+    "numpy": "2.5.5",
+    "opencv-python-headless": "5.1.0.95",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+  },
+  "ms_max": 100.0,
+  "paquete": "golillas 0.8.0",
+  "plataforma": "Darwin arm64",
+  "python": "3.13.14",
+  "semilla": null
+}
