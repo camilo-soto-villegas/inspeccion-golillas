@@ -66,5 +66,14 @@ Se midieron 2.810 vistas con defecto de la tableta y 579 de las golillas (`resul
 
 **Golillas (mismo análisis, solo informa).** En las golillas las máscaras sí localizan el defecto. Solo el 1 % (Dinomaly) al 7 % (AnomalyDINO) de las 579 vistas con defecto quedan bajo 1 celda: casi todos los defectos son **observables** en la entrada de cada modelo. Donde la detección cae, lo que pesa es el contraste más que el tamaño: en la golilla amarillo-verde Dinomaly marca entre 0 % y 15 % de las vistas con raya (de 3,6 a 22 celdas, contraste mediano 17), y la mancha pasa de 18 % en el tercil chico a 100 % en el grande. Esta es la columna «observable en la entrada del modelo» que pedía [#10](https://github.com/camilo-soto-villegas/inspeccion-golillas/issues/10).
 
-### Parte B
-*(Corriendo en norea.)*
+### Parte B (6 dic 2026, `python experimentos/e15_observabilidad.py --resolucion`, GTX 1060 de norea)
+Resultados en `resultados/e15_resolucion_{metodos,por_defecto,puntajes,calibra}.csv` y `e15_resolucion.json`.
+
+| Método | Entrada | Protrusiones detectadas | e14 | Lectura (regla fijada) | Otros 5 defectos | Buenas retiradas | AUC |
+|---|---|---|---|---|---|---|---|
+| AnomalyDINO | 350 × 350, sin reducir | **70/524 (13,4 %)** | 68/524 (13,0 %) | **no explica** (+0,4 puntos) | 59/62 (e14: 58/62) | 29/1.186 (e14: 32) | 0,924 (e14: 0,928) |
+| Dinomaly | 448 × 448, sin recorte | *(corriendo)* | 38/524 | | | | |
+
+**Desviación (AnomalyDINO).** A 350 px el banco de memoria no cupo en la GPU al puntuar las que calibran; por la regla del ADR 0017 (la misma de e14) se ajustó con una submuestra de **144 de las 289** que ajustan (semilla 0). En e14, a 252 px, cupieron las 289. La comparación cambia entonces dos cosas a la vez: la resolución y el tamaño del banco. Un banco con la mitad de las buenas tiende a dar puntajes más altos a las piezas normales, y no a esconder anomalías, así que no hay razón para pensar que tape un efecto de la resolución (razonamiento, **no verificado** con una corrida a 289); queda anotado.
+
+**Lectura.** Con la vista sin reducir (1,4 veces más resolución por lado que en e14: 350 contra 252 px, o 1,9 veces más píxeles), AnomalyDINO detecta las mismas protrusiones. La resolución **no explica** la pérdida en el método sin entrenamiento con mejor AUC, lo que concuerda con la parte A: la protrusión no es un detalle chico que se pierde al reducir.
