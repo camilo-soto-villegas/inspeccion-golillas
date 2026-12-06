@@ -1,0 +1,7 @@
+{
+  "commit": "ccb582bbe19cdbb658914755fe6a8a6394589891",
+  "experimento": "experimentos/e13_estado_del_arte.py",
+  "fecha": "2026-11-29T01:07:41-03:00",
+  "mensaje": "P1 (pocas): curva de pocas muestras en MANTA, con su lectura en el ADR 0017 y el README. Con 64 buenas PatchCore ordena igual que con todas; AnomalyDINO llega a AUC 0,98 en la roja; WinCLIP sin buenas ordena como PatchCore, pero sin buenas no hay umbral. No decide; la vara sigue siendo de malas. Rutas del servidor borradas del log",
+  "reconstruido": true
+}

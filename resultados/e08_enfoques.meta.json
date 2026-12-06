@@ -1,0 +1,7 @@
+{
+  "commit": "ef42ed0a83a7273cb15e85e3e0001cfde5b3a454",
+  "experimento": "experimentos/e08_enfoques.py",
+  "fecha": "2026-11-27T14:46:31-03:00",
+  "mensaje": "N1 medido (e08): la visión clásica detecta 6/6 malas reales; red supervisada 5/6 y PatchCore 4/6",
+  "reconstruido": true
+}

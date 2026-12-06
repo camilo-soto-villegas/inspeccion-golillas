@@ -1,0 +1,7 @@
+{
+  "commit": "3f1c026660ce43331673ee2daaa67e7459b7a7e9",
+  "experimento": "experimentos/e00_linea_base_matlab.py",
+  "fecha": "2026-11-27T14:53:25-03:00",
+  "mensaje": "Línea base (e00): port de las reglas MATLAB; 21/21 en resustitución, 5/6 y 1/15 dejando una fuera, 38 % de falsas en sintéticas",
+  "reconstruido": true
+}

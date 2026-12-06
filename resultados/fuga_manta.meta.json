@@ -1,0 +1,7 @@
+{
+  "commit": "8d3012dedcbcb331a82a49f8fdfd209518320dc4",
+  "experimento": "scripts/fuga.py",
+  "fecha": "2026-11-28T13:25:41-03:00",
+  "mensaje": "P2: fuga de datos en MANTA con un hash perceptual propio (scripts/fuga.py, OpenCV y NumPy, CPU de norea; umbral = percentil 1 de la distancia entre piezas distintas de entrenamiento, con el mismo banco). Sin duplicados exactos. Roja: 2/222 bajo el umbral (p = 0,65). Amarillo-verde: 8/216 (p = 0,002; 7 buenas y 1 mala), a la misma distancia que las dos piezas distintas más parecidas del entrenamiento: no se distingue una foto repetida. No cambia la decisión de e13 (una fuga solo facilita la prueba y e13 falla por detección). Lectura en el ADR 0017",
+  "reconstruido": true
+}

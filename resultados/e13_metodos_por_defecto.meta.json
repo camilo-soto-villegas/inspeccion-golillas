@@ -1,0 +1,7 @@
+{
+  "commit": "87867c7e9f6e5504bacf737d033dea1f7a86599f",
+  "experimento": "experimentos/e13_estado_del_arte.py",
+  "fecha": "2026-11-28T09:15:59-03:00",
+  "mensaje": "e13, corrida única (ADR 0017, paso 6): ninguno cumple. En las dos golillas de MANTA, todos los métodos quedan «inaceptables» (AIAG): la clásica cabe en 13 ms pero detecta 26–37 malas por tipo; la mejor IA, Dinomaly, detecta 70/74 y 54/72 con 4.441 ms en CPU (cota inferior: lote 8 y corte a 2 h con ~3.940 de 5.000 pasos); AnomalyDINO, error de memoria de la GPU al medir la latencia (no del método). Ni la unión de los 7 con el mejor umbral de 5 % de falsas llega (71/74 y 62/72; combinaciones.py, solo informa), así que falla por detección aunque el hardware fuera más rápido. ADR 0004 sigue en revisión. Notas en el ADR: los 100 ms son referencia de fabricante medida en el i3-9100; MANTA es plástico moldeado y CC BY-NC-SA. Log sin rutas del servidor; ruff y 42 pruebas pasan en norea",
+  "reconstruido": true
+}

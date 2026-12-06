@@ -1,0 +1,7 @@
+{
+  "commit": "21b216f9a0d2c988cca2c77972ed4204f11f88a6",
+  "experimento": "experimentos/e14_tableta_roja.py",
+  "fecha": "2026-11-30T23:00:32-03:00",
+  "mensaje": "Tableta roja, corrida única (ADR 0024): el falso rechazo ≤ 5 % se demuestra en los 6 métodos; la no detección < 2 % en ninguno (falla la protrusión). Resultados, figura, lectura en el ADR y README; e14 --dinomaly-completo para después, solo informa",
+  "reconstruido": true
+}

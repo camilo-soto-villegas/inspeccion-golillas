@@ -1,0 +1,7 @@
+{
+  "commit": "9d769daa9dcd8587cadf764ff3b8fb6d29211378",
+  "experimento": null,
+  "fecha": "2026-11-29T02:47:36-03:00",
+  "mensaje": "C2b (v7), resultado: la hipótesis principal de la v7 falla con estos detectores, como se esperaba. Ninguno llega al 50 % de assurance con 500 malas (el mejor, PatchCore, 16 %); P(θ_nuevo < 2 %) va de 0,01 a 0,18. La grilla se concentra (bordes < 1 %), pero la población es tan ancha que todo set calza en el chequeo predictivo. Para la guía: con estos sets no se puede pedir prestada evidencia; primero mejorar el detector. Después de correr solo cambió la figura (CSV idénticos). docs/figuras/v7_c2b_jerarquico.png, resultados/v7_c2b_metodos.csv",
+  "reconstruido": true
+}

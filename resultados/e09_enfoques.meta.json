@@ -1,0 +1,7 @@
+{
+  "commit": "5c8daf611a177110306f0618333d200b13574be4",
+  "experimento": "experimentos/e09_ajuste_redes.py",
+  "fecha": "2026-11-27T15:56:41-03:00",
+  "mensaje": "N1 revisado (e09): redes con ajuste justo; la clásica sigue ganando (6/6), red supervisada 5/6 con AUC 1,0, PatchCore 4/6; ADR 0013 propone 4 datasets públicos para la prueba ciega y script de descarga con huella",
+  "reconstruido": true
+}
