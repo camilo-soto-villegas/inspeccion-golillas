@@ -1,0 +1,16 @@
+conjunto,metodo,defecto,n,detectadas
+manta_red_washer,dinomaly,contamination,1,1
+manta_red_washer,dinomaly,fragmentation,28,27
+manta_red_washer,dinomaly,indentation,3,0
+manta_red_washer,dinomaly,multi_anomalies,9,9
+manta_red_washer,dinomaly,protrusion,1,1
+manta_red_washer,dinomaly,scratch,11,6
+manta_red_washer,dinomaly,stain,21,7
+manta_yellow_green_washer,dinomaly,compression,1,0
+manta_yellow_green_washer,dinomaly,crack,1,0
+manta_yellow_green_washer,dinomaly,fragmentation,20,18
+manta_yellow_green_washer,dinomaly,multi_anomalies,7,3
+manta_yellow_green_washer,dinomaly,peeling,2,2
+manta_yellow_green_washer,dinomaly,protrusion,2,1
+manta_yellow_green_washer,dinomaly,scratch,12,1
+manta_yellow_green_washer,dinomaly,stain,27,10

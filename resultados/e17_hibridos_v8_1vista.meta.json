@@ -1,0 +1,25 @@
+{
+  "alfa": 0.03,
+  "comando": [
+    "e17_hibridos.py",
+    "--golillas",
+    "--sufijo",
+    "_v8_1vista",
+    "--reemplaza",
+    "dinomaly=_v8_1vista_dinomaly"
+  ],
+  "commit": "0fa1f304e3411e7b8a434daf315f1b848bb21b1e",
+  "commit_sucio": true,
+  "fecha": "2026-12-07T09:52:04+00:00",
+  "librerias": {
+    "numpy": "2.5.5",
+    "opencv-python-headless": "5.1.0.95",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+  },
+  "paquete": "golillas 0.8.0",
+  "plataforma": "Darwin arm64",
+  "python": "3.13.14",
+  "semilla": null
+}
