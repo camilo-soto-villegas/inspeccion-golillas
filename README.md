@@ -192,6 +192,31 @@ Esto vale para **golillas plásticas de MANTA**, en su montaje. Un fabricante co
 5. **Antes del algoritmo, la captura.** Si el defecto no se ve en la foto, ningún inspector lo encuentra: la luz y la resolución para cada tipo de defecto están en [docs/adquisicion.md](docs/adquisicion.md).
 6. **El tiempo de la visión decide tanto como su precisión.** Mide la latencia p95 en el equipo que vas a comprar y compárala con el plazo de tu línea (distancia cámara-soplador dividida por la velocidad de la cinta). Un detector que llega tarde deja pasar todo (sección 3).
 
+### Cómo armaría una línea real
+
+Los resultados de la v8 dicen que **sumar más filtros de visión no resuelve el problema**. Los híbridos detectaron menos que Dinomaly solo, porque cada filtro adicional obliga a subir el umbral de todos. Lo que falla es casi siempre la **protrusión** (524 de 586 malas), un cambio de forma de toda la pieza. Un detector de silueta encontró 3,7 veces más protrusiones que la mejor IA. Por eso propongo medir geometría antes que sumar algoritmos:
+
+```mermaid
+flowchart LR
+    A[Golillas<br/>desmontadas] --> B[Alimentador<br/>vibratorio:<br/>de a una y planas]
+    B --> C{Forma<br/>contraluz o láser}
+    C -- fuera de medida --> R[Retirar]
+    C -- en medida --> D{Superficie<br/>luz rasante,<br/>dos caras}
+    D -- defecto --> R
+    D -- dudosa o<br/>no evaluable --> E[Segunda pasada<br/>o revisión humana]
+    D -- buena --> OK[Aprobada]
+    E --> R
+    E --> OK
+```
+
+1. **Separarlas antes de mirarlas.** El mejor punto de inspección es donde se desmontan. Un alimentador vibratorio las deja de a una, planas y separadas, así se ven las dos caras y el borde.
+2. **La forma, con física.** Una cámara a contraluz da una silueta nítida, y un láser mide si la golilla está plana. Incluso una ranura calibrada que la golilla pasa o no pasa sirve. Es rápido y determinista, y no necesita fotos de malas para ajustarse.
+3. **La superficie, con la luz correcta.** Las rayas y abolladuras que todos perdieron son casi del tono de la golilla. Con luz rasante (campo oscuro) se ven como bordes brillantes ([docs/adquisicion.md](docs/adquisicion.md)).
+4. **En cascada, no en paralelo.** Primero el filtro rápido de forma (las clásicas tardan de 3 a 13 ms). La IA, que tarda de 0,2 a 11 s por pieza en CPU, revisa solo lo que pasó el primer filtro. Las dudosas y las no evaluables van a una segunda pasada, que baja las buenas botadas sin perder malas.
+5. **Prevenir antes que detectar.** La protrusión es material de más en el borde: en plástico sale del molde y en metal, del troquel. Vigilar el desgaste del molde o del troquel con control estadístico (SPC) baja las malas en origen.
+
+Son recomendaciones de ingeniería, no resultados medidos: ninguna se probó en este repo (**no verificado**). La 2 y la 3 se apoyan en lo que mostraron `forma` y las malas que todos perdieron. La 4 se apoya en los tiempos de e13 y en la línea simulada (e16). Para demostrar cualquiera de ellas hacen falta piezas malas reales de la planta (tabla del punto 2).
+
 > **Hasta dónde llega este resultado.**
 > - Las golillas de MANTA son **de plástico moldeado**, no de metal: el resultado se traslada solo a medias a golillas metálicas.
 > - **Licencia de MANTA:** figshare marca CC BY 4.0 y el sitio del proyecto, CC BY-NC-SA 4.0; se respeta la más restrictiva. Sirve para este repo abierto, no para un cliente comercial. Para una planta haría falta un set nuevo de la golilla real.
