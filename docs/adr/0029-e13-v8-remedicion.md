@@ -63,8 +63,21 @@ Causas de las diferencias, cuando se conocen:
 
 **Híbridos (#14, `resultados/e17_hibridos_v8.csv`).** Ninguno cumple. Clásico (clasica_v3_6 + superficial, 16 ms en serie): 44/74 con 2 falsas y 27/72 con 1. Completo (+ dinomaly, 4,6 s en serie y 4,5 s en paralelo): 60/74 con 2 y 30/72 con 0. El completo detecta **menos** que Dinomaly solo en la amarillo-verde (30 contra 50), porque Bonferroni le deja a cada componente α'/3 y sube su umbral; fusionar no compensa ese costo aquí.
 
-**Línea simulada (e16, `resultados/e16_sistema_v8.csv`, encoder).** Velocidad máxima de cinta sin pérdidas de plazo ni de capacidad **en las dos golillas**, con 1 y 4 trabajadores: las clásicas, superficial y forma, 1.000 mm/s; padim, 250 y 1.000; patchcore_propio, 250 y 500; patchcore, ninguna con 1 (en la amarillo-verde) y 50 con 4; dinomaly, ninguna con 1 y 25 con 4 (su p95 en la roja no alcanza el plazo a 50 mm/s); winclip, ninguna. AnomalyDINO queda fuera hasta medir su latencia.
+**Línea simulada (e16, `resultados/e16_sistema_v8.csv`, encoder).** Velocidad máxima de cinta sin pérdidas de plazo ni de capacidad **en las dos golillas**, con 1 y 4 trabajadores: las clásicas, superficial y forma, 1.000 mm/s; padim, 250 y 1.000; patchcore_propio, 250 y 500; patchcore, ninguna con 1 (en la amarillo-verde) y 50 con 4; dinomaly, ninguna con 1 y 25 con 4 (su p95 en la roja no alcanza el plazo a 50 mm/s); winclip, ninguna. AnomalyDINO queda fuera: su latencia con 5 vistas no se pudo medir (ver abajo).
 
 **Desviación del pre-registro:** e13 no escribió la columna con α = 3 % sin corregir que pedía la sección Reglas. Se calculó después en e18 con los puntajes guardados, sin elegir nada, y con la verificación de arriba.
 
-*(Pendiente: el brazo de 1 vista, `_v8_1vista`, que corre desde las 20:31, y la latencia de CPU de AnomalyDINO.)*
+**Brazo de 1 vista (#8, terminó el 6 dic a las 23:34, `resultados/e13_metodos_v8_1vista.csv`).** **Ninguno cumple**: los 6 métodos de IA quedan «inaceptable» en las dos golillas. Con 1 vista detectan menos que con 5 y son entre 3,5 y 12 veces más rápidos (mediana de CPU):
+
+| Método (1 vista) | Roja (de 74 y 148) | Amarillo-verde (de 72 y 144) | ms CPU (roja / amarillo-verde) |
+|---|---|---|---|
+| patchcore_propio | 48/6 | 25/0 | 22 / 22 |
+| padim | 36/3 | 33/2 | 53 / 55 |
+| anomalydino | 49/2 | 41/1 | 249 / 234 |
+| patchcore | 49/3 | 29/3 | 503 / 540 |
+| dinomaly | 51/4 | 35/1 | 865 / 916 |
+| winclip | 33/2 | 35/6 | 2.174 / 2.063 |
+
+Los que caben en 100 ms (patchcore_propio y padim) detectan entre 25 y 48 de 72–74 malas: la vista de arriba sola no alcanza. **Desviación:** el ajuste de Dinomaly en la golilla roja falló por la GPU (`CUBLAS_STATUS_ALLOC_FAILED`, `ERROR_AJUSTE`), una falla de infraestructura y no de configuración. Se repitió igual, con `--sufijo _v8_1vista_dinomaly --vistas 1 --metodos dinomaly` (7 dic, 311 min, corrida parcial que no guarda decisión), y la tabla usa esa corrida en las dos golillas; en la amarillo-verde repite la detección de la primera (35/72) con latencia parecida (916 contra 846 ms). Híbridos de 1 vista (`resultados/e17_hibridos_v8_1vista.csv`, `--reemplaza dinomaly=_v8_1vista_dinomaly`): clásico igual que con 5 vistas (44/74 y 27/72, 16 ms); completo 51/74 con 2 falsas y 27/72 con 0, 881 y 932 ms en serie. Ninguno cumple.
+
+**Latencia de CPU de AnomalyDINO: no medible en el servidor.** Con la corrección de `c677b2b`, la corrida parcial `--sufijo _v8_lat_anomalydino --metodos anomalydino` llega a medir la CPU, pero el kernel la mata por falta de RAM al procesar una pieza de 5 vistas (proceso de 4,2 GB; el servidor tiene 8 GB). Pasó dos veces: el 7 dic a la 01:36 y a las 06:56, la segunda con el servidor recién reiniciado (salida 137, `journalctl -k`). En la GPU, el mismo paso pidió 19 GB de una vez. AnomalyDINO queda **sin latencia con 5 vistas** en este hardware y fuera de e16. No cambia nada: ya es «inaceptable» por detección, y con 1 vista tarda 249 y 234 ms. Con 5 vistas procesa 5 veces más imágenes contra un banco de referencia 5 veces mayor, así que tampoco cabría en 100 ms (inferencia, **no medido**). No se probó una versión que procese las vistas de a una, porque cambiaría el método fuera del pre-registro.

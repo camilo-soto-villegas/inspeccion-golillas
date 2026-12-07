@@ -25,14 +25,14 @@ Re-medición v8 ([ADR 0029](docs/adr/0029-e13-v8-remedicion.md)), con el protoco
 | PatchCore propio | IA sin entrenamiento | 51/74 · 3/148 | 37/72 · 2/144 | 260 | ❌ inaceptable |
 | PatchCore (anomalib) | IA sin entrenamiento | 57/74 · 2/148 | 37/72 · 4/144 | 2.835 | ❌ inaceptable |
 | PaDiM | IA sin entrenamiento | 36/74 · 1/148 | 22/72 · 2/144 | 193 | ❌ inaceptable |
-| AnomalyDINO | IA sin entrenamiento | 65/74 · 0/148 | 58/72 · 4/144 | sin medir¹ | ❌ inaceptable |
+| AnomalyDINO | IA sin entrenamiento | 65/74 · 0/148 | 58/72 · 4/144 | no medible¹ | ❌ inaceptable |
 | Dinomaly | IA con entrenamiento | **69/74** · 4/148 | 50/72 · 0/144 | 4.535 | ❌ inaceptable |
 | WinCLIP | IA con texto | 49/74 · 3/148 | 47/72 · 7/144 | 11.391 | ❌ inaceptable |
 
-¹ Su medición en la GPU se quedaba sin memoria y arrastraba la de CPU; ya está corregido y se mide aparte (ADR 0029).
+¹ No se pudo medir: con 5 vistas, la CPU del servidor se queda sin RAM (8 GB) y el sistema mata el proceso. Con 1 vista tarda 249 ms, más del límite de 100 ms ([ADR 0029](docs/adr/0029-e13-v8-remedicion.md)).
 
 1. **Ninguno cumple el criterio «aceptable» del AIAG.** Hacía falta detectar 73 de 74 y 71 de 72 malas, retirar 7 buenas o menos y tardar 100 ms o menos por pieza (mediana de 50 piezas en la CPU del servidor, 4 hilos, una a la vez; la p95 y la p99 están en `resultados/e13_metodos_v8.csv`, y la sección 3 muestra qué pasa en la línea cuando la cola de latencias llega tarde al soplador). Tampoco cumple ninguna de las semillas 1 y 2, ni los dos híbridos fijados antes de correr: el clásico (16 ms) detecta 44/74 y 27/72, y el que suma Dinomaly, 60/74 y 30/72.
-2. **Las clásicas son las únicas que caben en el tiempo (3 a 13 ms), pero no ven bien la superficie.** La superficial, diseñada solo con el sintético, sube la roja de 38 a 43 malas, pero no la amarillo-verde.
+2. **Las clásicas son las únicas que caben en el tiempo (3 a 13 ms), pero no ven bien la superficie.** La superficial, diseñada solo con el sintético, sube la roja de 38 a 43 malas, pero no la amarillo-verde. Mirar solo la vista de arriba no las salva: con 1 vista, las IA que caben en 100 ms (PatchCore propio, 22 ms, y PaDiM, 55 ms) detectan entre 25 y 48 malas de 72–74 ([ADR 0029](docs/adr/0029-e13-v8-remedicion.md), brazo de 1 vista).
 3. **La IA ve la superficie, pero no llega al 98 %.** Ordena muy bien las piezas (AUC de hasta 0,994), pero con el umbral calibrado la mejor, Dinomaly, detecta 69/74 y 50/72, y tarda 4,5 s por pieza.
 4. **Aunque uno cumpliera, 74 malas no alcanzan para demostrarlo.** Con 0 perdidas, la cota unilateral del 95 % queda en 3,97 % (roja) y 4,08 % (amarillo-verde), sobre el 2 %. Dinomaly en la roja pierde 5 de 74: su cota es **13,7 %**.
 
