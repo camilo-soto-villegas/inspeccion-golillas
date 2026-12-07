@@ -52,3 +52,19 @@ def test_brazo_de_1_vista_toma_las_clasicas_de_la_corrida_de_5(tmp_path, monkeyp
     e17.golillas()
     R = pd.read_csv(tmp_path / "e17_hibridos_v8_1vista.csv")
     assert len(R) == 2 and (R.sufijo == "_v8_1vista").all()
+
+
+def test_reemplaza_toma_un_metodo_de_su_corrida_repetida(tmp_path, monkeypatch):
+    """Dinomaly de 1 vista falló por CUBLAS y se repitió con --sufijo _v8_1vista_dinomaly (ADR 0029)."""
+    monkeypatch.setattr(e17, "RESULTADOS", tmp_path)
+    _tablas(tmp_path, "_v8", ["clasica_v3_6", "superficial", "dinomaly"])
+    _tablas(tmp_path, "_v8_1vista", ["dinomaly"], vistas=1)
+    _tablas(tmp_path, "_v8_1vista_dinomaly", ["dinomaly"], vistas=1)
+    T = pd.read_csv(tmp_path / "e13_metodos_v8_1vista_dinomaly.csv").assign(ms_cpu=500.0)
+    T.to_csv(tmp_path / "e13_metodos_v8_1vista_dinomaly.csv", index=False)
+    monkeypatch.setattr(sys, "argv", ["e17", "--golillas", "--sufijo", "_v8_1vista",
+                                      "--reemplaza", "dinomaly=_v8_1vista_dinomaly"])
+    e17.golillas()
+    R = pd.read_csv(tmp_path / "e17_hibridos_v8_1vista.csv").set_index("hibrido")
+    assert R.loc["hibrido_completo", "ms_serie"] == 520.0  # 10 + 10 de las clásicas + 500 de la repetida
+    assert R.loc["hibrido_completo", "reemplazos"] == "dinomaly=_v8_1vista_dinomaly"

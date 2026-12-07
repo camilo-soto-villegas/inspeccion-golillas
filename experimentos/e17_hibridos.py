@@ -7,7 +7,8 @@ retira si cualquier componente la retira o no la mide).
 - `--golillas [--sufijo _v8]`: los dos híbridos fijados en el ADR 0029 en cada golilla de MANTA, con la regla
   de elección del ADR 0017 (AIAG «aceptable» y ≤ 100 ms en CPU, latencia en serie). Con `--sufijo
   _v8_1vista`, los componentes de IA salen del brazo de 1 vista y las clásicas de la corrida de 5 vistas
-  (miden solo la vista de arriba en las dos).
+  (miden solo la vista de arriba en las dos). `--reemplaza metodo=_sufijo` toma ese método de una corrida
+  repetida por una falla de infraestructura (Dinomaly de 1 vista, CUBLAS, ADR 0029); se anota en la tabla.
 - `--tableta-forma` (en norea-node, CPU): ajusta `forma` con las 289 que ajustan de la tableta roja, puntúa
   las 1.000 que calibran y la prueba, y guarda los puntajes (exploratorio, ADR 0026 y 0029).
 - `--tableta`: `forma` sola y fusionada con Dinomaly sin recorte y con AnomalyDINO a 350 px (e15 parte B).
@@ -92,12 +93,14 @@ def matrices(P, C, metodo, piezas_p, piezas_c):
 # ---------------------------------------------------------------- golillas (e13 v8)
 def golillas():
     suf = opcion("--sufijo", "_v8")
+    reemplazos = opcion("--reemplaza", "")
+    otro = dict(r.split("=", 1) for r in reemplazos.split(",") if r)
     # las clásicas miden solo la vista de arriba: sus puntajes salen siempre de la corrida de 5 vistas
     leer = {s: tuple(pd.read_csv(RESULTADOS / f"e13_metodos{x}{s}.csv") for x in ("", "_puntajes", "_calibra"))
-            for s in dict.fromkeys(("_v8", suf))}
+            for s in dict.fromkeys(("_v8", suf, *otro.values()))}
 
     def de(metodo):
-        return leer["_v8" if metodo in CLASICAS else suf]
+        return leer["_v8" if metodo in CLASICAS else otro.get(metodo, suf)]
 
     filas = []
     for conjunto in sorted(set(leer[suf][1].conjunto)):
@@ -113,7 +116,8 @@ def golillas():
                 ms.append(float(T[T.metodo == m].ms_cpu.iloc[0]))
             res, alfas = fusion_y_alfas(cal, pr)
             lat = dict(ms_serie=fusion.latencia_serie(ms), ms_paralelo=fusion.latencia_paralelo(ms))
-            f = fila_resultado(dict(conjunto=conjunto, hibrido=nombre, componentes="+".join(comp), sufijo=suf),
+            f = fila_resultado(dict(conjunto=conjunto, hibrido=nombre, componentes="+".join(comp), sufijo=suf,
+                                    reemplazos=reemplazos),
                                y, defectos, res, {**lat, **alfas})
             f["cumple"] = bool(f["clase_aiag"] == "aceptable" and lat["ms_serie"] <= MS_MAX)
             filas.append(f)
